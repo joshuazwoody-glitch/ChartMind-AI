@@ -1,10 +1,6 @@
 # ChartMind AI
 
-An AI-assisted market chart workstation with a clean-by-default interface, explainable technical analysis, editable chart annotations, and a provider-independent analysis engine.
-
-## Current status
-
-The first implementation is a browser-based MVP. It includes a live candlestick chart (demo feed by default), symbol/timeframe controls, indicator overlays, automatic swing trendlines, support/resistance zones, a technical-analysis panel, and optional Gemini explanations. It is an analysis and paper-learning tool, not an execution terminal.
+An AI-assisted market chart workstation with explainable technical analysis, quantitative indicators, structure-pattern research and paper-only historical simulation.
 
 ## Run locally
 
@@ -13,44 +9,29 @@ npm install
 npm run dev
 ```
 
-Open the local URL printed by Vite.
+The app uses deterministic synthetic demo candles unless a compatible market-data endpoint is configured with `VITE_MARKET_DATA_URL`. Demo values are not live prices. Never expose private API keys through `VITE_*` variables.
 
-## Market data
+## Analysis coverage
 
-The app starts with deterministic demo candles so it works without API keys. Configure a compatible market-data endpoint with `VITE_MARKET_DATA_URL` if you have one. The endpoint should return either an array of candles or `{ candles: [...] }`, with each candle containing `time` (Unix seconds or an ISO date), `open`, `high`, `low`, `close`, and optional `volume`.
+### Technical indicators
+OHLC/close, SMA, EMA, WMA, HMA, Ichimoku components, Parabolic SAR, classic pivots, Fibonacci retracements, RSI, MACD, Stochastic, CCI, Williams %R, ROC, ADX/+DI/-DI, Ultimate Oscillator, Awesome Oscillator, volume, relative volume, rolling and loaded-window anchored VWAP, OBV, Accumulation/Distribution, CMF, MFI, approximate candle-based POC/value area, ATR, Bollinger Bands/bandwidth, Keltner and Donchian channels, historical volatility and standard deviation.
 
-Never put private API keys in a `VITE_*` variable: Vite exposes those values to the browser. A production deployment should proxy market data and AI requests through a server-side API.
+### Wyckoff and Elliott Wave research
+- Wyckoff phase candidate: Accumulation, Markup, Distribution, Markdown or transition, with phase A–E context notes.
+- Spring and UTAD sweep/reclaim candidates against a recent range.
+- SOS/SOW candidates using range breaks and relative volume.
+- Effort-vs-Result / VSA anomaly: high relative volume with narrow or wide candle spread.
+- Illustrative Point & Figure horizontal-count projection.
+- Elliott Wave Oscillator (5-SMA minus 35-SMA of median price).
+- Candidate five-wave impulse structure with Wave 3 / Wave 1 extension, Wave 2 retracement and Wave 4 retracement ratios.
+- Basic A–B–C alternating-pivot candidate flag.
 
-## Optional Gemini explanations
+These structure labels are heuristics, not authoritative wave counts or proof of institutional activity. The Wyckoff phase classifier does not claim to reliably assign every sub-stage A–E; it provides a broad phase candidate and explains what evidence is still needed. Spring/UTAD and SOS/SOW require follow-through confirmation. VSA cannot identify trader identity or prove absorption. The P&F count is a simplified range-width estimate, not a full column-based Point & Figure chart. Elliott counts are inherently subjective; alternative counts should be expected. Swing pivots are only confirmed after subsequent candles, so displayed structures have confirmation delay.
 
-Set `GEMINI_API_KEY` on a trusted backend only. The frontend analysis engine works without Gemini; AI text is an optional explanation layer, not the source of chart calculations. Do not commit keys.
+## Data limitations
+Some metrics require feeds beyond generic OHLCV: implied volatility/options chain, VIX, benchmark-relative beta, bid/ask spread, Level 2 depth, open interest, put/call ratio, short interest/days-to-cover, advance/decline breadth, NYSE TICK and exact tick-level VPVR. Candle-derived indicators also have approximations: loaded-window anchored VWAP, approximate volume-at-price, simplified Stochastic %D and directional/Ichimoku calculations.
 
-## Roadmap
+## Backtesting and safety
+The historical backtester is a simple long-only paper simulation with configurable starting balance, fees and slippage. It is not an exchange execution system. It does not model funding, changing liquidity, partial fills or taxes. Results are historical simulations and can be misleading when data quality, sample size or market regime changes. No real-money order placement, leverage or exchange credentials are implemented.
 
-- [x] Standalone chart viewer and demo market data
-- [x] Multiple timeframes and symbol selection
-- [x] EMA, RSI, MACD and volume analysis
-- [x] Automatic swing trendlines and support/resistance
-- [x] Clean / advanced chart display
-- [x] Explainable deterministic analysis without an AI key
-- [ ] Server-side market-data adapters and WebSocket streaming
-- [ ] User-managed drawing tools and saved layouts
-- [ ] Multi-timeframe confluence and pattern detection
-- [x] Quant dashboard: rolling VWAP, approximate volume-profile POC/value area, ATR, Bollinger Bands, volume ratio and preliminary pattern watch
-- [x] Historical long-only paper backtest with configurable balance, fees and slippage; drawdown and buy-and-hold comparison
-- [ ] Replay, paper-trading journal and advanced backtesting
-- [ ] Secure server-side Gemini adapter with rate limits
-- [ ] Tests, accessibility and deployment hardening
-
-
-## Quantitative indicator coverage
-
-The Quant dashboard calculates a broad OHLCV-derived set: OHLC/close, SMA, EMA, WMA, HMA, Ichimoku components, Parabolic SAR, classic pivots, Fibonacci retracements, RSI, MACD, Stochastic, CCI, Williams %R, ROC, ADX/+DI/-DI, Ultimate Oscillator, Awesome Oscillator, volume, relative volume, rolling/loaded-window anchored VWAP, OBV, Accumulation/Distribution, CMF, MFI, approximate candle-based volume profile POC/value area, ATR, Bollinger Bands/bandwidth, Keltner and Donchian channels, historical volatility and standard deviation. The paper backtest also reports return, drawdown, win rate, profit factor, per-candle Sharpe and realized average-win/average-loss ratio.
-
-Some values are necessarily approximations when calculated from OHLCV bars. In particular, candle-based POC is not exact tick-level VPVR; anchored VWAP currently uses the loaded-window start rather than a user-selected chart anchor; the displayed stochastic %D is a simple smoothing estimate; and some directional/Ichimoku calculations are simplified. Do not treat these approximations as exchange-grade order-flow data.
-
-The following require additional provider feeds and are shown as unavailable until those feeds are connected: implied volatility/options chain, VIX, benchmark-relative beta, bid/ask spread, Level 2 order-book depth, open interest, put/call ratio, short interest/days-to-cover, advance/decline breadth and NYSE TICK. Exact VPVR needs trade-level price/volume data. A single crypto OHLCV endpoint cannot supply equity breadth or options metrics.
-
-## Safety and limitations
-
-ChartMind is educational software. Technical signals are estimates, not guarantees or personalized financial advice. The demo feed is synthetic and must never be mistaken for live prices. No real-money order placement, leverage, or exchange credentials are implemented.
+Optional Gemini explanations use a server-side `GEMINI_API_KEY`; never commit secrets.
