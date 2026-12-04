@@ -26,6 +26,23 @@ export function validateCandles(rows: Candle[]): Candle[] {
   ).sort((a, b) => a.time - b.time).filter((c, i, all) => i === 0 || c.time > all[i - 1].time);
 }
 
+export function parseKrakenOhlc(body: any): Candle[] {
+  if (body?.error?.length) throw new Error(body.error.join(', '));
+  const key = Object.keys(body?.result ?? {}).find(k => k !== 'last');
+  if (!key || !Array.isArray(body.result[key])) throw new Error('Kraken returned no OHLC rows');
+  return validateCandles((body.result[key] as unknown[][]).filter(r=>Array.isArray(r)&&r.length>=7).map(r=>({
+    time:Number(r[0]),open:Number(r[1]),high:Number(r[2]),low:Number(r[3]),close:Number(r[4]),volume:Number(r[6]),
+  })));
+}
+
+export function parseBinanceKlines(rows: unknown): Candle[] {
+  if (!Array.isArray(rows)) throw new Error('Binance returned an invalid response');
+  return validateCandles(rows.filter((r):r is unknown[]=>Array.isArray(r)&&r.length>=6).map(r=>({
+    time:Math.floor(Number(r[0])/1000),open:Number(r[1]),high:Number(r[2]),low:Number(r[3]),
+    close:Number(r[4]),volume:Number(r[5]),
+  })));
+}
+
 async function fetchKraken(symbol: string, timeframe: string): Promise<Candle[]> {
   const pair = krakenPairs[symbol];
   if (!pair) throw new Error('Unsupported Kraken pair');
@@ -34,15 +51,7 @@ async function fetchKraken(symbol: string, timeframe: string): Promise<Candle[]>
   url.searchParams.set('interval', String(krakenIntervals[timeframe] ?? 60));
   const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12000) });
   if (!response.ok) throw new Error(`Kraken HTTP ${response.status}`);
-  const body = await response.json();
-  if (body.error?.length) throw new Error(body.error.join(', '));
-  const key = Object.keys(body.result ?? {}).find(k => k !== 'last');
-  if (!key || !Array.isArray(body.result[key])) throw new Error('Kraken returned no OHLC rows');
-  const rows = (body.result[key] as unknown[][]).map(r => ({
-    time: Number(r[0]), open: Number(r[1]), high: Number(r[2]), low: Number(r[3]),
-    close: Number(r[4]), volume: Number(r[6]),
-  }));
-  return validateCandles(rows).slice(-500);
+  return parseKrakenOhlc(await response.json()).slice(-500);
 }
 
 async function fetchBinance(symbol: string, timeframe: string): Promise<Candle[]> {
@@ -52,14 +61,9 @@ async function fetchBinance(symbol: string, timeframe: string): Promise<Candle[]
   url.searchParams.set('symbol', pair);
   url.searchParams.set('interval', intervalMap[timeframe] ?? '1h');
   url.searchParams.set('limit', '500');
-  const response = await fetch(url, { headers: { Accept: 'application/json' } });
+  const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12000) });
   if (!response.ok) throw new Error(`Binance HTTP ${response.status}`);
-  const rows = await response.json();
-  if (!Array.isArray(rows)) throw new Error('Binance returned an invalid response');
-  return validateCandles(rows.map((r: unknown[]) => ({
-    time: Math.floor(Number(r[0]) / 1000), open: Number(r[1]), high: Number(r[2]),
-    low: Number(r[3]), close: Number(r[4]), volume: Number(r[5]),
-  }))).slice(-500);
+  return parseBinanceKlines(await response.json()).slice(-500);
 }
 
 export async function loadPublicMarketData(
