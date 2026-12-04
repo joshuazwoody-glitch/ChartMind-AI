@@ -16,7 +16,7 @@ The chart now attempts free, public, read-only OHLCV feeds in this order: Kraken
 1. Run `npm install` and `npm run dev`, then open the local Vite URL shown in the terminal (usually http://localhost:5173).
 2. Choose BTCUSD, ETHUSD, XRPUSD or SOLUSD for public spot data, then select a timeframe. EURUSD remains a demo-only symbol.
 3. Read the candle chart: candle bodies show open/close and wicks show each candle's high/low. Volume bars are shown below the price chart.
-4. Switch between Candles, OHLC Bars, Line and Area chart styles. Toggle EMA, Levels and Trendlines to add or remove overlays. Use Clean mode for a less crowded chart and Advanced mode for overlays.
+4. Switch between Candles, OHLC Bars, Line and Area chart styles. Use Draw line and click two points to add a trendline, H-Line to mark a horizontal price, and Clear drawings to remove manual marks. Toggle EMA, Levels and Trendlines to add or remove automatic overlays. Use Clean mode for a less crowded chart and Advanced mode for overlays.
 5. In AI Analyst, use Overview for the indicator summary, Levels for detected zones and Signals for the descriptive checklist.
 6. Scroll down to Chart analyser guide and Quant dashboard for indicator details, structure-pattern candidates and the paper-only backtest. Change the backtest sample and assumptions to compare historical scenarios.
 7. Check the feed label in the top bar and quote row. Only a label naming Kraken or Binance indicates public market candles; a label containing “Synthetic demo” is not live data. Public feed availability can vary by region, network and provider.
