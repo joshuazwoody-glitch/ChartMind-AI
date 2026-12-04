@@ -34,7 +34,7 @@ OHLC/close, SMA, EMA, WMA, HMA, Ichimoku components, Parabolic SAR, classic pivo
 - Illustrative Point & Figure horizontal-count projection.
 - Elliott Wave Oscillator (5-SMA minus 35-SMA of median price).
 - Candidate five-wave impulse structure with Wave 3 / Wave 1 extension, Wave 2 retracement and Wave 4 retracement ratios.
-- Basic A–B–C alternating-pivot candidate flag.
+- Basic A–B–C alternating-pivot candidate flag. Harmonic-family ratio candidates (Gartley, Bat, Butterfly and Crab) and an earlier alternate impulse-count candidate are also shown when the recent confirmed pivots fit the simple ratio rules.
 
 These structure labels are heuristics, not authoritative wave counts or proof of institutional activity. The Wyckoff classifier provides broad phase and tentative A–E sub-phase candidates, but these are heuristic labels and do not establish a full Wyckoff campaign. Spring/UTAD and SOS/SOW require follow-through confirmation. VSA cannot identify trader identity or prove absorption. The P&F count is a simplified range-width estimate, not a full column-based Point & Figure chart. Elliott counts are inherently subjective; alternative counts should be expected. Swing pivots are only confirmed after subsequent candles, so displayed structures have confirmation delay.
 
