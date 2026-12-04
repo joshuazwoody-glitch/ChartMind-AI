@@ -39,7 +39,7 @@ export default function QuantPanel({candles,symbol,timeframe}:{candles:Candle[];
     </section>
   </div>;
 }
-+fmt(bt.feesPaid),'Estimated simulated fees')}{stat('Sharpe ratio',fmt(bt.sharpeRatio),'Annualized simulated equity return')}{stat('Average trade',fmt(bt.avgTrade)+'%','Mean closed-trade return')}{stat('Risk / reward',fmt(bt.riskReward),'Illustrative ATR stop/target model')}</div><p className="q-muted">Rule: enter on bullish EMA alignment + RSI 50–70 + MACD above signal; exit on loss of EMA20, MACD weakness, or RSI above 78. Fills occur at the next candle open with configurable costs. This simple baseline does not model funding, spread changes, liquidity, partial fills, or taxes.</p></>:<p className="q-muted">Load at least 61 candles to run this simulation.</p>}
++fmt(bt.feesPaid),'Estimated simulated fees')}{stat('Sharpe ratio',fmt(bt.sharpeRatio),'Per-candle Sharpe; not annualized')}{stat('Average trade',fmt(bt.avgTrade)+'%','Mean closed-trade return')}{stat('Risk / reward',fmt(bt.riskReward),'Realized average win / loss')}</div><p className="q-muted">Rule: enter on bullish EMA alignment + RSI 50–70 + MACD above signal; exit on loss of EMA20, MACD weakness, or RSI above 78. Fills occur at the next candle open with configurable costs. This simple baseline does not model funding, spread changes, liquidity, partial fills, or taxes.</p></>:<p className="q-muted">Load at least 61 candles to run this simulation.</p>}
     </section>
   </div>;
 }
