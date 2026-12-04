@@ -36,7 +36,9 @@ Set `GEMINI_API_KEY` on a trusted backend only. The frontend analysis engine wor
 - [ ] Server-side market-data adapters and WebSocket streaming
 - [ ] User-managed drawing tools and saved layouts
 - [ ] Multi-timeframe confluence and pattern detection
-- [ ] Replay, paper-trading journal and backtesting
+- [x] Quant dashboard: rolling VWAP, approximate volume-profile POC/value area, ATR, Bollinger Bands, volume ratio and preliminary pattern watch
+- [x] Historical long-only paper backtest with configurable balance, fees and slippage; drawdown and buy-and-hold comparison
+- [ ] Replay, paper-trading journal and advanced backtesting
 - [ ] Secure server-side Gemini adapter with rate limits
 - [ ] Tests, accessibility and deployment hardening
 
