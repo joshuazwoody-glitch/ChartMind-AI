@@ -42,6 +42,15 @@ Set `GEMINI_API_KEY` on a trusted backend only. The frontend analysis engine wor
 - [ ] Secure server-side Gemini adapter with rate limits
 - [ ] Tests, accessibility and deployment hardening
 
+
+## Quantitative indicator coverage
+
+The Quant dashboard calculates a broad OHLCV-derived set: OHLC/close, SMA, EMA, WMA, HMA, Ichimoku components, Parabolic SAR, classic pivots, Fibonacci retracements, RSI, MACD, Stochastic, CCI, Williams %R, ROC, ADX/+DI/-DI, Ultimate Oscillator, Awesome Oscillator, volume, relative volume, rolling/loaded-window anchored VWAP, OBV, Accumulation/Distribution, CMF, MFI, approximate candle-based volume profile POC/value area, ATR, Bollinger Bands/bandwidth, Keltner and Donchian channels, historical volatility and standard deviation. The paper backtest also reports return, drawdown, win rate, profit factor, per-candle Sharpe and realized average-win/average-loss ratio.
+
+Some values are necessarily approximations when calculated from OHLCV bars. In particular, candle-based POC is not exact tick-level VPVR; anchored VWAP currently uses the loaded-window start rather than a user-selected chart anchor; the displayed stochastic %D is a simple smoothing estimate; and some directional/Ichimoku calculations are simplified. Do not treat these approximations as exchange-grade order-flow data.
+
+The following require additional provider feeds and are shown as unavailable until those feeds are connected: implied volatility/options chain, VIX, benchmark-relative beta, bid/ask spread, Level 2 order-book depth, open interest, put/call ratio, short interest/days-to-cover, advance/decline breadth and NYSE TICK. Exact VPVR needs trade-level price/volume data. A single crypto OHLCV endpoint cannot supply equity breadth or options metrics.
+
 ## Safety and limitations
 
 ChartMind is educational software. Technical signals are estimates, not guarantees or personalized financial advice. The demo feed is synthetic and must never be mistaken for live prices. No real-money order placement, leverage, or exchange credentials are implemented.
