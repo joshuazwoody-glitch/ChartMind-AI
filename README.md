@@ -9,17 +9,17 @@ npm install
 npm run dev
 ```
 
-The app uses deterministic synthetic demo candles unless a compatible market-data endpoint is configured with `VITE_MARKET_DATA_URL`. Demo values are not live prices. Never expose private API keys through `VITE_*` variables.
+The chart now attempts free, public, read-only OHLCV feeds in this order: Kraken spot, then Binance spot (USDT-quoted pairs). Supported live symbols are BTCUSD, ETHUSD, XRPUSD and SOLUSD. The Binance fallback uses USDT markets while the chart keeps the familiar `USD` display symbol; this is not an exact USD conversion. If both providers fail or the symbol is unsupported (for example EURUSD), the app falls back to clearly labelled synthetic demo candles. No API key is required for these public feeds. Never expose private API keys through `VITE_*` variables.
 
 ## Using the chart analyser
 
 1. Run `npm install` and `npm run dev`, then open the local Vite URL shown in the terminal (usually http://localhost:5173).
-2. Choose a demo symbol and timeframe in the top toolbar.
+2. Choose BTCUSD, ETHUSD, XRPUSD or SOLUSD for public spot data, then select a timeframe. EURUSD remains a demo-only symbol.
 3. Read the candle chart: candle bodies show open/close and wicks show each candle's high/low. Volume bars are shown below the price chart.
 4. Toggle EMA, Levels and Trendlines to add or remove overlays. Use Clean mode for a less crowded chart and Advanced mode for overlays.
 5. In AI Analyst, use Overview for the indicator summary, Levels for detected zones and Signals for the descriptive checklist.
 6. Scroll down to Chart analyser guide and Quant dashboard for indicator details, structure-pattern candidates and the paper-only backtest. Change the backtest sample and assumptions to compare historical scenarios.
-7. Treat all results as educational descriptions. The default dataset is synthetic; it is not a live market feed. Do not use demo prices as real quotes.
+7. Check the feed label in the top bar and quote row. Only a label naming Kraken or Binance indicates public market candles; a label containing “Synthetic demo” is not live data. Public feed availability can vary by region, network and provider.
 
 ## Analysis coverage
 
