@@ -77,6 +77,29 @@ export function analyzeWyckoffElliott(c:Candle[]):StructureMetric[]{
   }
  }
  out.push({name:'Impulse wave count (1–5)',value:waveText,detail:waveDetail,confidence:waveConf});
+ const harmonicPivots=pp.slice(-5);
+ let harmonicName='No harmonic ratio match',harmonicDetail='Need five alternating confirmed pivots X–A–B–C–D. Ratios are approximate and should be checked against the chart.';
+ if(harmonicPivots.length===5){
+  const [x,a,b,cc,d]=harmonicPivots;
+  const xa=Math.abs(a.price-x.price),ab=Math.abs(b.price-a.price),bc=Math.abs(cc.price-b.price),cd=Math.abs(d.price-cc.price),ad=Math.abs(d.price-a.price);
+  const rAB=ab/(xa||1),rBC=bc/(ab||1),rCD=cd/(bc||1),rAD=ad/(xa||1);
+  const near=(v:number,target:number,tol=.12)=>Math.abs(v-target)<=tol;
+  const inRange=(v:number,min:number,max:number)=>v>=min&&v<=max;
+  if(near(rAB,.618,.10)&&inRange(rBC,.382,.886)&&inRange(rCD,1.272,1.618)&&near(rAD,.786,.12))harmonicName='Possible Gartley';
+  else if(inRange(rAB,.382,.5)&&inRange(rBC,.382,.886)&&inRange(rCD,1.618,2.618)&&near(rAD,.886,.12))harmonicName='Possible Bat';
+  else if(near(rAB,.786,.10)&&inRange(rBC,.382,.886)&&inRange(rCD,1.618,2.618)&&inRange(rAD,1.20,1.40))harmonicName='Possible Butterfly';
+  else if(inRange(rAB,.382,.618)&&inRange(rBC,.382,.886)&&inRange(rCD,2.24,3.618)&&near(rAD,1.618,.18))harmonicName='Possible Crab';
+  harmonicDetail=`XABCD ratios: AB/XA ${fmt(rAB,3)}, BC/AB ${fmt(rBC,3)}, CD/BC ${fmt(rCD,3)}, AD/XA ${fmt(rAD,3)}. Pattern family is only a candidate; pivot selection and ratio tolerance can change the label.`;
+ }
+ out.push({name:'Harmonic pattern candidate',value:harmonicName,detail:harmonicDetail,confidence:harmonicName.startsWith('Possible')?'Low':'Low'});
+ const alternate=pp.slice(-7,-1);
+ let alternateValue='No separate alternate count',alternateDetail='An earlier six-pivot window did not meet the basic alternating impulse structure.';
+ if(alternate.length===6){
+  const bull=alternate[0].kind==='L'&&alternate[1].kind==='H'&&alternate[2].kind==='L'&&alternate[3].kind==='H'&&alternate[4].kind==='L'&&alternate[5].kind==='H';
+  const bear=alternate[0].kind==='H'&&alternate[1].kind==='L'&&alternate[2].kind==='H'&&alternate[3].kind==='L'&&alternate[4].kind==='H'&&alternate[5].kind==='L';
+  if(bull||bear){alternateValue=(bull?'Bullish':'Bearish')+' earlier impulse candidate';alternateDetail='Alternative count uses the previous six confirmed alternating pivots, one swing earlier than the primary count. It is retained as a competing interpretation, not a confirmation.';}
+ }
+ out.push({name:'Alternative Elliott count',value:alternateValue,detail:alternateDetail,confidence:'Low'});
  const abc=tail.length>=4&&tail.slice(-4).every((x,i,a)=>i===0||x.kind!==a[i-1].kind);
  out.push({name:'Corrective A–B–C candidate',value:abc?'Three-leg swing sequence':'Not detected',detail:'A–B–C is only flagged when four alternating pivots are present; the sequence may also be ordinary noise or part of a larger-degree pattern. Zigzags, flats and triangles require additional structural rules.',confidence:'Low'});
  return out;
