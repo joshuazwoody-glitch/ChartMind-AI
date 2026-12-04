@@ -37,6 +37,19 @@ export function analyzeWyckoffElliott(c:Candle[]):StructureMetric[]{
  else if(Math.abs(change)<Math.max(2,rangePct*.55)&&nearHigh<.45){phase='Possible Distribution';phaseDetail='Sideways range with price in its upper half. Confirm with failed advances, supply and a later sign of weakness.';}
  else if(change< -Math.max(2,rangePct*.45)){phase='Possible Markdown';phaseDetail='Net decline across the sample. Check lower highs/lows and failed recoveries.';}
  out.push({name:'Wyckoff phase (A–E context)',value:phase,detail:phaseDetail+' Phase A–E sub-stages are not assigned without a clearer sequence of stopping action, tests, SOS/SOW and last points of support/supply.',confidence:'Low'});
+ const recent=window.slice(-30),base=recent.slice(0,-1),baseHigh=Math.max(...base.map(x=>x.high)),baseLow=Math.min(...base.map(x=>x.low));
+ const baseAvgVol=mean(base.map(x=>x.volume)),baseAvgSpread=mean(base.map(x=>x.high-x.low));
+ const stopAction=last.volume>baseAvgVol*1.5&&(last.high-last.low)>baseAvgSpread*1.35;
+ const rangeTight=(baseHigh-baseLow)/mean(base.map(x=>x.close))<0.045;
+ const springCandidate=last.low<baseLow&&last.close>baseLow,utadCandidate=last.high>baseHigh&&last.close<baseHigh;
+ const breakout=(last.close>baseHigh||last.close<baseLow)&&last.volume>baseAvgVol*1.25;
+ let substage='B · Trading-range development',substageDetail='Recent candles are contained in a broad range; accumulation/distribution is not confirmed.';
+ if(breakout){substage='E · Possible range exit';substageDetail='Latest close is outside the prior range with elevated volume. Follow-through is needed to distinguish a genuine transition from a failed break.';}
+ else if(springCandidate||utadCandidate){substage='C · Possible test / spring / UTAD';substageDetail='A recent range-boundary sweep reclaimed into the range. This is a candidate event, not proof of a Wyckoff campaign.';}
+ else if(stopAction){substage='A · Possible stopping action';substageDetail='A high-volume, wide-spread candle may indicate stopping activity. One candle cannot establish a stopping climax.';}
+ else if(rangeTight&&nearLow<0.55){substage='B · Possible cause-building range';substageDetail='A relatively tight trading range is present; repeated tests and directional evidence are still required.';}
+ else if((change>0&&nearHigh>0.65)||(change<0&&nearLow<0.35)){substage='D · Possible sign of strength / weakness';substageDetail='Price has moved toward a range edge after a directional sample move. A clear SOS/SOW and successful backup/test are not established.';}
+ out.push({name:'Wyckoff sub-phase A–E candidate',value:substage,detail:substageDetail+' The phase is heuristic and may change as new candles arrive.',confidence:'Low'});
  const prior=c.slice(-41,-1),res=Math.max(...prior.map(x=>x.high)),sup=Math.min(...prior.map(x=>x.low));
  const spring=last.low<sup&&last.close>sup,utad=last.high>res&&last.close<res;
  out.push({name:'Spring / UTAD',value:spring?'Possible Spring':utad?'Possible UTAD':'Not detected',detail:spring?'Low pierced prior 30-candle support but candle closed back above it. Needs follow-through and volume context.':utad?'High pierced prior 30-candle resistance but candle closed back below it. Needs follow-through and volume context.':'No clear single-candle sweep-and-reclaim at the recent range boundary.',confidence:spring||utad?'Medium':'Low'});
@@ -59,7 +72,7 @@ export function analyzeWyckoffElliott(c:Candle[]):StructureMetric[]{
    const ratio=w1?w3/w1:NaN,ret2=w1?w2/w1*100:NaN,ret4=w3?w4/w3*100:NaN;
    const rule1=w3>w1&&w3>w5,rule2=bullish?d.price>a.price:g.price>e.price,rule3=bullish?f.price>b.price:f.price<b.price;
    waveText=(bullish?'Bullish':'Bearish')+' 5-wave candidate';
-   waveDetail=`Wave 3 / Wave 1 = ${fmt(ratio,2)}×; Wave 2 retracement = ${fmt(ret2,1)}%; Wave 4 retracement = ${fmt(ret4,1)}%. Structural checks: Wave 3 longest ${rule1?'passes':'not met'}, Wave 2 origin ${rule2?'holds':'not met'}, Wave 4 overlap check ${rule3?'passes':'not met'}. This is a candidate count, not a definitive Elliott label.`;
+   const extensions=[1.618,2.618,4.236],nearest=extensions.reduce((best,x)=>Math.abs(x-ratio)<Math.abs(best-ratio)?x:best,extensions[0]);waveDetail=`Wave 3 / Wave 1 = ${fmt(ratio,2)}× (nearest common extension: ${nearest.toFixed(3)}×); reference extensions are 1.618×, 2.618× and 4.236×. Wave 2 retracement = ${fmt(ret2,1)}%; Wave 4 retracement = ${fmt(ret4,1)}%. Structural checks: Wave 3 longest ${rule1?'passes':'not met'}, Wave 2 origin ${rule2?'holds':'not met'}, Wave 4 overlap check ${rule3?'passes':'not met'}. This is a candidate count, not a definitive Elliott label.`;
    waveConf=rule1&&rule2&&rule3?'Medium':'Low';
   }
  }
