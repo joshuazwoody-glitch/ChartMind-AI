@@ -53,4 +53,4 @@ Optional Gemini explanations use a server-side `GEMINI_API_KEY`; never commit se
 
 ## Tests and build checks
 
-Run `npm test` for the public-market candle validation unit tests and `npm run build` for the TypeScript and production bundle checks. GitHub Actions runs both checks on pushes and pull requests to `main`.
+Run `npm test` for market-data parsing, candle validation, quant snapshot, volume-profile and paper-backtest invariant tests; run `npm run build` for the TypeScript and production bundle checks. GitHub Actions runs both checks on pushes and pull requests to `main`.
