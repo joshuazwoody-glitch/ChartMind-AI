@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createChart, CrosshairMode, ColorType, LineStyle } from 'lightweight-charts';
 import { Activity, BrainCircuit, CandlestickChart, ChevronDown, CircleHelp, Eye, EyeOff, Layers, LineChart, Maximize2, RefreshCw, Settings2, Sparkles, TrendingDown, TrendingUp, Waves } from 'lucide-react';
 import { analyze, ema, loadCandles, type Candle } from './analysis';
+import QuantPanel from './QuantPanel';
 const money=(n:number)=>n>=100? n.toLocaleString('en-US',{maximumFractionDigits:2}):n.toFixed(5);
 export default function App(){const host=useRef<HTMLDivElement>(null);const [symbol,setSymbol]=useState('BTCUSD');const [tf,setTf]=useState('1h');const [mode,setMode]=useState<'clean'|'advanced'>('advanced');const [candles,setCandles]=useState<Candle[]>([]);const [busy,setBusy]=useState(true);const [showEma,setShowEma]=useState(true);const [showLevels,setShowLevels]=useState(true);const [showTrend,setShowTrend]=useState(true);const [tab,setTab]=useState('Overview');const [gemini,setGemini]=useState('');const [aiText,setAiText]=useState('');const [aiBusy,setAiBusy]=useState(false);const [error,setError]=useState('');const analysis=useMemo(()=>candles.length?analyze(candles):null,[candles]);const last=candles.at(-1);const prev=candles.at(-2);const change=last&&prev?(last.close-prev.close)/prev.close*100:0;
 useEffect(()=>{let active=true;setBusy(true);loadCandles(symbol,tf).then(x=>{if(active)setCandles(x);}).finally(()=>{if(active)setBusy(false);});return()=>{active=false;};},[symbol,tf]);
