@@ -17,7 +17,7 @@ The chart now attempts free, public, read-only OHLCV feeds in this order: Kraken
 2. Choose BTCUSD, ETHUSD, XRPUSD or SOLUSD for public spot data, then select a timeframe. EURUSD remains a demo-only symbol.
 3. Read the candle chart: candle bodies show open/close and wicks show each candle's high/low. Volume bars are shown below the price chart.
 4. Switch between Candles, OHLC Bars, Line and Area chart styles. Use Draw line and click two points to add a trendline, H-Line to mark a horizontal price, and Clear drawings to remove manual marks. Toggle EMA, Levels and Trendlines to add or remove automatic overlays. Use Clean mode for a less crowded chart and Advanced mode for overlays.
-5. In AI Analyst, use Overview for the indicator summary, Levels for detected zones and Signals for the descriptive checklist.
+5. In AI Analyst, use Overview for the indicator summary, Levels for detected zones, Structure for BOS/CHoCH candidates, Volume for the approximate POC/value area, and Signals for the descriptive checklist.
 6. Scroll down to Chart analyser guide and Quant dashboard for indicator details, structure-pattern candidates and the paper-only backtest. Change the backtest sample and assumptions to compare historical scenarios.
 7. Check the feed label in the top bar and quote row. Only a label naming Kraken or Binance indicates public market candles; a label containing “Synthetic demo” is not live data. Public feed availability can vary by region, network and provider.
 
@@ -38,7 +38,7 @@ OHLC/close, SMA, EMA, WMA, HMA, Ichimoku components, Parabolic SAR, classic pivo
 
 These structure labels are heuristics, not authoritative wave counts or proof of institutional activity. The Wyckoff phase classifier does not claim to reliably assign every sub-stage A–E; it provides a broad phase candidate and explains what evidence is still needed. Spring/UTAD and SOS/SOW require follow-through confirmation. VSA cannot identify trader identity or prove absorption. The P&F count is a simplified range-width estimate, not a full column-based Point & Figure chart. Elliott counts are inherently subjective; alternative counts should be expected. Swing pivots are only confirmed after subsequent candles, so displayed structures have confirmation delay.
 
-## Data limitations
+## BOS and CHoCH are candle-close candidates based on confirmed swing pivots. The volume profile assigns each candle's full volume to a single typical-price bin; it is an approximation, not tick-level VPVR.\n\n## Data limitations
 Some metrics require feeds beyond generic OHLCV: implied volatility/options chain, VIX, benchmark-relative beta, bid/ask spread, Level 2 depth, open interest, put/call ratio, short interest/days-to-cover, advance/decline breadth, NYSE TICK and exact tick-level VPVR. Candle-derived indicators also have approximations: loaded-window anchored VWAP, approximate volume-at-price, simplified Stochastic %D and directional/Ichimoku calculations.
 
 ## Backtesting and safety
