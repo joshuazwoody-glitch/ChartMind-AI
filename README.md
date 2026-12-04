@@ -26,7 +26,7 @@ The chart now attempts free, public, read-only OHLCV feeds in this order: Kraken
 ### Technical indicators
 OHLC/close, SMA, EMA, WMA, HMA, Ichimoku components, Parabolic SAR, classic pivots, Fibonacci retracements, RSI, MACD, Stochastic, CCI, Williams %R, ROC, ADX/+DI/-DI, Ultimate Oscillator, Awesome Oscillator, volume, relative volume, rolling and loaded-window anchored VWAP, OBV, Accumulation/Distribution, CMF, MFI, approximate candle-based POC/value area, ATR, Bollinger Bands/bandwidth, Keltner and Donchian channels, historical volatility and standard deviation.
 
-### Wyckoff and Elliott Wave research
+### Chart-pattern candidates\nThe pattern watch includes range breaks, double-top/bottom areas, engulfing candles, hammer/shooting-star shapes, inside bars, three-candle sequences, triangle compression and head-and-shoulders candidates. These are rule-based scans over OHLCV, not guaranteed chart patterns; every candidate needs visual review and confirmation.\n\n### Wyckoff and Elliott Wave research
 - Wyckoff phase candidate: Accumulation, Markup, Distribution, Markdown or transition, with phase A–E context notes.
 - Spring and UTAD sweep/reclaim candidates against a recent range.
 - SOS/SOW candidates using range breaks and relative volume.
