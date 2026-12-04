@@ -16,10 +16,11 @@ const binancePairs: Record<string, string> = {
   BTCUSD: 'BTCUSDT', ETHUSD: 'ETHUSDT', XRPUSD: 'XRPUSDT', SOLUSD: 'SOLUSDT',
 };
 
-function validCandles(rows: Candle[]): Candle[] {
+export function validateCandles(rows: Candle[]): Candle[] {
   return rows.filter(c =>
     Number.isFinite(c.time) && Number.isFinite(c.open) && Number.isFinite(c.high) &&
     Number.isFinite(c.low) && Number.isFinite(c.close) && Number.isFinite(c.volume) &&
+    c.time > 0 && c.volume >= 0 &&
     c.high >= Math.max(c.open, c.close, c.low) && c.low <= Math.min(c.open, c.close, c.high) &&
     c.close > 0
   ).sort((a, b) => a.time - b.time).filter((c, i, all) => i === 0 || c.time > all[i - 1].time);
@@ -31,7 +32,7 @@ async function fetchKraken(symbol: string, timeframe: string): Promise<Candle[]>
   const url = new URL('https://api.kraken.com/0/public/OHLC');
   url.searchParams.set('pair', pair);
   url.searchParams.set('interval', String(krakenIntervals[timeframe] ?? 60));
-  const response = await fetch(url, { headers: { Accept: 'application/json' } });
+  const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12000) });
   if (!response.ok) throw new Error(`Kraken HTTP ${response.status}`);
   const body = await response.json();
   if (body.error?.length) throw new Error(body.error.join(', '));
@@ -41,7 +42,7 @@ async function fetchKraken(symbol: string, timeframe: string): Promise<Candle[]>
     time: Number(r[0]), open: Number(r[1]), high: Number(r[2]), low: Number(r[3]),
     close: Number(r[4]), volume: Number(r[6]),
   }));
-  return validCandles(rows).slice(-500);
+  return validateCandles(rows).slice(-500);
 }
 
 async function fetchBinance(symbol: string, timeframe: string): Promise<Candle[]> {
@@ -55,7 +56,7 @@ async function fetchBinance(symbol: string, timeframe: string): Promise<Candle[]
   if (!response.ok) throw new Error(`Binance HTTP ${response.status}`);
   const rows = await response.json();
   if (!Array.isArray(rows)) throw new Error('Binance returned an invalid response');
-  return validCandles(rows.map((r: unknown[]) => ({
+  return validateCandles(rows.map((r: unknown[]) => ({
     time: Math.floor(Number(r[0]) / 1000), open: Number(r[1]), high: Number(r[2]),
     low: Number(r[3]), close: Number(r[4]), volume: Number(r[5]),
   }))).slice(-500);
