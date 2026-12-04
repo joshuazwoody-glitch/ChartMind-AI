@@ -1,12 +1,12 @@
 import { BookOpen, Info, MousePointer2 } from 'lucide-react';
 
-export default function GuidePanel({symbol,timeframe,candleCount}:{symbol:string;timeframe:string;candleCount:number}) {
+export default function GuidePanel({symbol,timeframe,candleCount,dataSource}:{symbol:string;timeframe:string;candleCount:number;dataSource:string}) {
   return <section className="guide-panel">
     <div className="guide-heading"><div><h3><BookOpen size={17}/> Chart analyser guide</h3><p>How to read the chart and understand the analysis without treating it as a prediction.</p></div><span className="guide-status">EDUCATIONAL MODE</span></div>
-    <div className="guide-current"><Info size={15}/><span>Current view: <b>{symbol}</b> · <b>{timeframe}</b> · <b>{candleCount}</b> candles. The built-in dataset is synthetic demonstration data, not a live quote.</span></div>
+    <div className="guide-current"><Info size={15}/><span>Current view: <b>{symbol}</b> · <b>{timeframe}</b> · <b>{candleCount}</b> candles. Feed status: <b>{dataSource}</b>. Check this label before interpreting any chart; synthetic demo data is not a live quote.</span></div>
     <div className="guide-steps">
-      <article><span className="guide-number">01</span><h4>Choose what to inspect</h4><p>Use the symbol menu to switch between the demo instruments. Select 1m through 1W to change the candle interval. Each candle represents one interval.</p></article>
-      <article><span className="guide-number">02</span><h4>Read the candles</h4><p>The candle body shows open-to-close movement; the wicks show the high and low. The volume bars below show the volume values in the demonstration dataset.</p></article>
+      <article><span className="guide-number">01</span><h4>Choose what to inspect</h4><p>Use BTC, ETH, XRP or SOL to request public spot candles from Kraken, with Binance as a fallback. EURUSD is demo-only. Select 1m through 1W to change the candle interval. Each candle represents one interval.</p></article>
+      <article><span className="guide-number">02</span><h4>Read the candles</h4><p>The candle body shows open-to-close movement; the wicks show the high and low. The volume bars below show the volume values returned by the active feed, or generated demo volume when the app has fallen back.</p></article>
       <article><span className="guide-number">03</span><h4>Turn on chart overlays</h4><p>EMA compares recent and longer-term average prices. Levels mark historical swing areas. Trendlines connect selected swing highs and lows. Toggle them above the chart.</p></article>
       <article><span className="guide-number">04</span><h4>Review the analyst panel</h4><p>Overview summarizes EMA, RSI and MACD readings. Levels lists detected support/resistance areas. Signals repeats the descriptive evidence. Mixed readings are normal.</p></article>
       <article><span className="guide-number">05</span><h4>Explore quantitative research</h4><p>Scroll to Quant dashboard for volatility, volume, indicator groups, Wyckoff/Elliott candidate patterns and the historical paper backtest. Adjust its sample and assumptions to see how results change.</p></article>
