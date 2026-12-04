@@ -14,7 +14,15 @@ function pivots(c:Candle[],radius=3):Pivot[]{
   if(h)p.push({i,price:c[i].high,kind:'H'});
   if(l)p.push({i,price:c[i].low,kind:'L'});
  }
- const alternating:Pivot[]=[];\n for(const point of p){const prev=alternating[alternating.length-1];if(!prev||prev.kind!==point.kind)alternating.push(point);else if(point.kind==='H'?point.price>prev.price:point.price<prev.price)alternating[alternating.length-1]=point;}\n return alternating;
+  const alternating: Pivot[] = [];
+  for (const point of p) {
+    const prev = alternating[alternating.length - 1];
+    if (!prev || prev.kind !== point.kind) alternating.push(point);
+    else if (point.kind === 'H' ? point.price > prev.price : point.price < prev.price) {
+      alternating[alternating.length - 1] = point;
+    }
+  }
+  return alternating;
 }
 export function analyzeWyckoffElliott(c:Candle[]):StructureMetric[]{
  if(c.length<35)return [{name:'Structure analysis',value:'Need more history',detail:'Load at least 35 candles; longer samples improve swing and phase context.',confidence:'Low'}];
