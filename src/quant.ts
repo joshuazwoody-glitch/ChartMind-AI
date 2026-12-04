@@ -8,7 +8,7 @@ export type QuantSnapshot = {
   patterns: string[];
 };
 export type BacktestTrade = { entryTime:number; exitTime:number; entry:number; exit:number; pnlPct:number; pnl:number };
-export type BacktestResult = { startEquity:number; endEquity:number; totalReturn:number; buyHoldReturn:number; maxDrawdown:number; winRate:number; trades:number; profitFactor:number; avgTrade:number; feesPaid:number; equityCurve:number[]; history:BacktestTrade[] };
+export type BacktestResult = { startEquity:number; endEquity:number; totalReturn:number; buyHoldReturn:number; maxDrawdown:number; winRate:number; trades:number; profitFactor:number; avgTrade:number; feesPaid:number; sharpeRatio:number; riskReward:number; equityCurve:number[]; history:BacktestTrade[] };
 
 const mean=(x:number[])=>x.length?x.reduce((a,b)=>a+b,0)/x.length:0;
 const std=(x:number[])=>{const m=mean(x);return Math.sqrt(mean(x.map(v=>(v-m)**2)));};
@@ -64,5 +64,5 @@ export function runBacktest(c:Candle[],startingEquity=10000,feePct=0.10,slippage
   }
   if(position){const last=c.at(-1)!;const fill=last.close*(1-cost),gross=(fill-position.price)*position.qty,fee=fill*position.qty*feePct/100;feesPaid+=fee;const pnl=gross-fee-position.entryFee;equity+=pnl;history.push({entryTime:position.time,exitTime:last.time,entry:position.price,exit:fill,pnlPct:(fill/position.price-1)*100,pnl});}
   const wins=history.filter(t=>t.pnl>0),grossWin=wins.reduce((s,t)=>s+t.pnl,0),grossLoss=Math.abs(history.filter(t=>t.pnl<0).reduce((s,t)=>s+t.pnl,0));
-  return {startEquity:startingEquity,endEquity:equity,totalReturn:(equity/startingEquity-1)*100,buyHoldReturn:c.length?(c.at(-1)!.close/c[0].close-1)*100:0,maxDrawdown:maxDd,winRate:history.length?wins.length/history.length*100:0,trades:history.length,profitFactor:grossLoss?grossWin/grossLoss:grossWin?Infinity:0,avgTrade:history.length?history.reduce((s,t)=>s+t.pnlPct,0)/history.length:0,feesPaid,equityCurve,history};
+  const tradeReturns=history.map(t=>t.pnlPct/100),tradeMean=mean(tradeReturns),tradeStd=std(tradeReturns),avgWin=mean(wins.map(t=>t.pnlPct)),losses=history.filter(t=>t.pnl<0),avgLoss=Math.abs(mean(losses.map(t=>t.pnlPct)));const curveReturns=equityCurve.slice(1).map((v,i)=>v/(equityCurve[i]||1)-1),curveMean=mean(curveReturns),curveStd=std(curveReturns);const sharpeRatio=curveStd?curveMean/curveStd:0;const riskReward=avgLoss?avgWin/avgLoss:0;return {startEquity:startingEquity,endEquity:equity,totalReturn:(equity/startingEquity-1)*100,buyHoldReturn:c.length?(c.at(-1)!.close/c[0].close-1)*100:0,maxDrawdown:maxDd,winRate:history.length?wins.length/history.length*100:0,trades:history.length,profitFactor:grossLoss?grossWin/grossLoss:grossWin?Infinity:0,avgTrade:history.length?history.reduce((s,t)=>s+t.pnlPct,0)/history.length:0,feesPaid,sharpeRatio,riskReward,equityCurve,history};
 }
