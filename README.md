@@ -19,7 +19,7 @@ The chart now attempts free, public, read-only OHLCV feeds in this order: Kraken
 4. Switch between Candles, OHLC Bars, Line and Area chart styles. Use Draw line and click two points to add a trendline, H-Line to mark a horizontal price, Fib to add retracement levels, and use the Drawing Objects list to remove individual marks or Clear drawings to remove all manual marks. Toggle EMA, SMA 50, SMA 200, rolling VWAP, Bollinger Bands, Levels and Trendlines to add or remove automatic overlays. Use Clean mode for a less crowded chart and Advanced mode for overlays.
 5. In AI Analyst, use Overview for the indicator summary, Levels for detected zones, Structure for BOS/CHoCH candidates, Volume for the approximate POC/value area, and Signals for the descriptive checklist, and MTF for separate 1h, 4h and daily trend context.
 6. Scroll down to Chart analyser guide and Quant dashboard for indicator details, structure-pattern candidates and the paper-only backtest. Change the backtest sample and assumptions to compare historical scenarios.
-7. Check the feed label in the top bar and quote row. Only a label naming Kraken or Binance indicates public market candles; a label containing “Synthetic demo” is not live data. Public feed availability can vary by region, network and provider.
+7. Check the feed label in the top bar and quote row. Only a label naming Kraken or Binance indicates public market candles; a label containing “Synthetic demo” is not live data. The chart footer shows the newest candle timestamp and flags a public feed as possibly stale if it is more than two selected timeframe intervals old. Public feed availability can vary by region, network and provider.
 
 ## Analysis coverage
 
