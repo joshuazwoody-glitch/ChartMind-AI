@@ -50,7 +50,7 @@ export function quantSnapshot(c:Candle[]):QuantSnapshot {
 // Educational long-only simulation. Each decision uses only candles up to that point.
 // Entry is filled on the next candle open; exits likewise, preventing same-candle lookahead.
 export function runBacktest(c:Candle[],startingEquity=10000,feePct=0.10,slippagePct=0.05):BacktestResult {
-  let equity=startingEquity,peak=equity,maxDd=0,position:{time:number;price:number;qty:number}|null=null,feesPaid=0;
+  let equity=startingEquity,peak=equity,maxDd=0,position:{time:number;price:number;qty:number;entryFee:number}|null=null,feesPaid=0;
   const history:BacktestTrade[]=[],equityCurve:number[]=[equity];
   const cost=(feePct+slippagePct)/100;
   for(let i=55;i<c.length-1;i++){
@@ -58,11 +58,11 @@ export function runBacktest(c:Candle[],startingEquity=10000,feePct=0.10,slippage
     const fast=ema(closes,12),slow=ema(closes,26),m=fast.at(-1)!-slow.at(-1)!,sig=ema(fast.map((v,j)=>v-slow[j]),9).at(-1)!;
     const next=c[i+1],enter=closes.at(-1)!>e20&&e20>e50&&r>=50&&r<=70&&m>sig;
     const exit=closes.at(-1)!<e20||m<sig||r>78;
-    if(!position&&enter){const fill=next.open*(1+cost);const fee=equity*feePct/100;feesPaid+=fee;position={time:next.time,price:fill,qty:(equity-fee)/fill};}
-    else if(position&&exit){const fill=next.open*(1-cost),gross=(fill-position.price)*position.qty,fee=fill*position.qty*feePct/100;feesPaid+=fee;const pnl=gross-fee;equity+=pnl;history.push({entryTime:position.time,exitTime:next.time,entry:position.price,exit:fill,pnlPct:(fill/position.price-1)*100,pnl});position=null;}
+    if(!position&&enter){const fill=next.open*(1+cost);const fee=equity*feePct/100;feesPaid+=fee;position={time:next.time,price:fill,qty:(equity-fee)/fill,entryFee:fee};}
+    else if(position&&exit){const fill=next.open*(1-cost),gross=(fill-position.price)*position.qty,fee=fill*position.qty*feePct/100;feesPaid+=fee;const pnl=gross-fee-position.entryFee;equity+=pnl;history.push({entryTime:position.time,exitTime:next.time,entry:position.price,exit:fill,pnlPct:(fill/position.price-1)*100,pnl});position=null;}
     const mark=position?equity+(next.close-position.price)*position.qty:equity;peak=Math.max(peak,mark);maxDd=Math.max(maxDd,(peak-mark)/peak*100);equityCurve.push(mark);
   }
-  if(position){const last=c.at(-1)!;const fill=last.close*(1-cost),gross=(fill-position.price)*position.qty,fee=fill*position.qty*feePct/100;feesPaid+=fee;const pnl=gross-fee;equity+=pnl;history.push({entryTime:position.time,exitTime:last.time,entry:position.price,exit:fill,pnlPct:(fill/position.price-1)*100,pnl});}
+  if(position){const last=c.at(-1)!;const fill=last.close*(1-cost),gross=(fill-position.price)*position.qty,fee=fill*position.qty*feePct/100;feesPaid+=fee;const pnl=gross-fee-position.entryFee;equity+=pnl;history.push({entryTime:position.time,exitTime:last.time,entry:position.price,exit:fill,pnlPct:(fill/position.price-1)*100,pnl});}
   const wins=history.filter(t=>t.pnl>0),grossWin=wins.reduce((s,t)=>s+t.pnl,0),grossLoss=Math.abs(history.filter(t=>t.pnl<0).reduce((s,t)=>s+t.pnl,0));
   return {startEquity:startingEquity,endEquity:equity,totalReturn:(equity/startingEquity-1)*100,buyHoldReturn:c.length?(c.at(-1)!.close/c[0].close-1)*100:0,maxDrawdown:maxDd,winRate:history.length?wins.length/history.length*100:0,trades:history.length,profitFactor:grossLoss?grossWin/grossLoss:grossWin?Infinity:0,avgTrade:history.length?history.reduce((s,t)=>s+t.pnlPct,0)/history.length:0,feesPaid,equityCurve,history};
 }
