@@ -11,6 +11,16 @@ npm run dev
 
 The app uses deterministic synthetic demo candles unless a compatible market-data endpoint is configured with `VITE_MARKET_DATA_URL`. Demo values are not live prices. Never expose private API keys through `VITE_*` variables.
 
+## Using the chart analyser
+
+1. Run `npm install` and `npm run dev`, then open the local Vite URL shown in the terminal (usually http://localhost:5173).
+2. Choose a demo symbol and timeframe in the top toolbar.
+3. Read the candle chart: candle bodies show open/close and wicks show each candle's high/low. Volume bars are shown below the price chart.
+4. Toggle EMA, Levels and Trendlines to add or remove overlays. Use Clean mode for a less crowded chart and Advanced mode for overlays.
+5. In AI Analyst, use Overview for the indicator summary, Levels for detected zones and Signals for the descriptive checklist.
+6. Scroll down to Chart analyser guide and Quant dashboard for indicator details, structure-pattern candidates and the paper-only backtest. Change the backtest sample and assumptions to compare historical scenarios.
+7. Treat all results as educational descriptions. The default dataset is synthetic; it is not a live market feed. Do not use demo prices as real quotes.
+
 ## Analysis coverage
 
 ### Technical indicators
