@@ -87,3 +87,39 @@ export async function loadPublicMarketData(
     live: false,
   };
 }
+
+export type TickerQuote = { price: number; source: string; updatedAt: number };
+
+export async function loadPublicTicker(symbol: string): Promise<TickerQuote | null> {
+  const krakenPair = krakenPairs[symbol];
+  if (krakenPair) {
+    try {
+      const url = new URL('https://api.kraken.com/0/public/Ticker');
+      url.searchParams.set('pair', krakenPair);
+      const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+      if (!response.ok) throw new Error(`Kraken HTTP ${response.status}`);
+      const body = await response.json();
+      if (body.error?.length) throw new Error(body.error.join(', '));
+      const key = Object.keys(body.result ?? {})[0];
+      const price = Number(body.result?.[key]?.c?.[0]);
+      if (Number.isFinite(price) && price > 0) return { price, source: 'Kraken ticker', updatedAt: Date.now() };
+    } catch (error) {
+      console.warn('Kraken ticker unavailable:', error);
+    }
+  }
+  const binancePair = binancePairs[symbol];
+  if (binancePair) {
+    try {
+      const url = new URL('https://api.binance.com/api/v3/ticker/price');
+      url.searchParams.set('symbol', binancePair);
+      const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
+      if (!response.ok) throw new Error(`Binance HTTP ${response.status}`);
+      const body = await response.json();
+      const price = Number(body.price);
+      if (Number.isFinite(price) && price > 0) return { price, source: 'Binance ticker (USDT quote)', updatedAt: Date.now() };
+    } catch (error) {
+      console.warn('Binance ticker unavailable:', error);
+    }
+  }
+  return null;
+}
