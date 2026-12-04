@@ -44,6 +44,31 @@ export function quantSnapshot(c:Candle[]):QuantSnapshot {
   const priorLow=Math.min(...c.slice(-12,-6).map(x=>x.low)),recentLow=Math.min(...c.slice(-6,-1).map(x=>x.low));
   if(Math.abs(priorHigh-recentHigh)/last.close<.003)patterns.push('Possible double-top area (needs confirmation)');
   if(Math.abs(priorLow-recentLow)/last.close<.003)patterns.push('Possible double-bottom area (needs confirmation)');
+  const prev=c.at(-2)??last;
+  const body=Math.abs(last.close-last.open),upperWick=last.high-Math.max(last.open,last.close),lowerWick=Math.min(last.open,last.close)-last.low;
+  if(last.close>last.open&&prev.close<prev.open&&last.open<=prev.close&&last.close>=prev.open)patterns.push('Bullish engulfing candle candidate');
+  if(last.close<last.open&&prev.close>prev.open&&last.open>=prev.close&&last.close<=prev.open)patterns.push('Bearish engulfing candle candidate');
+  if(body>0&&lowerWick>=body*2&&upperWick<=body)patterns.push('Hammer-shaped candle candidate');
+  if(body>0&&upperWick>=body*2&&lowerWick<=body)patterns.push('Shooting-star-shaped candle candidate');
+  if(last.high<prev.high&&last.low>prev.low)patterns.push('Inside bar / range compression');
+  const lastThree=c.slice(-3);
+  if(lastThree.length===3&&lastThree.every(x=>x.close>x.open))patterns.push('Three rising candles');
+  if(lastThree.length===3&&lastThree.every(x=>x.close<x.open))patterns.push('Three falling candles');
+  const regressionSlope=(values:number[])=>{const n=values.length,xMean=(n-1)/2,yMean=mean(values);let numerator=0,denominator=0;values.forEach((v,i)=>{numerator+=(i-xMean)*(v-yMean);denominator+=(i-xMean)**2;});return denominator?numerator/denominator:0;};
+  const highs30=c.slice(-20).map(x=>x.high),lows30=c.slice(-20).map(x=>x.low);
+  const highSlope=regressionSlope(highs30)/last.close,lowSlope=regressionSlope(lows30)/last.close;
+  if(highSlope<-.0002&&lowSlope>.0002)patterns.push('Possible symmetrical triangle compression');
+  else if(Math.abs(highSlope)<.00015&&lowSlope>.0002)patterns.push('Possible ascending triangle');
+  else if(highSlope<-.0002&&Math.abs(lowSlope)<.00015)patterns.push('Possible descending triangle');
+  const pivotHighs:{price:number;index:number}[]=[],pivotLows:{price:number;index:number}[]=[];
+  for(let i=Math.max(2,c.length-35);i<c.length-2;i++){
+    const slice=c.slice(i-2,i+3);
+    if(slice.every((x,j)=>j===2||c[i].high>=x.high))pivotHighs.push({price:c[i].high,index:i});
+    if(slice.every((x,j)=>j===2||c[i].low<=x.low))pivotLows.push({price:c[i].low,index:i});
+  }
+  const hs=pivotHighs.slice(-3),ils=pivotLows.slice(-3);
+  if(hs.length===3&&hs[1].price>hs[0].price*1.015&&hs[1].price>hs[2].price*1.015&&Math.abs(hs[0].price-hs[2].price)/hs[1].price<.025)patterns.push('Possible head-and-shoulders top');
+  if(ils.length===3&&ils[1].price<ils[0].price*.985&&ils[1].price<ils[2].price*.985&&Math.abs(ils[0].price-ils[2].price)/ils[1].price<.025)patterns.push('Possible inverse head-and-shoulders');
   return {atr,atrPct:atr/last.close*100,vwap,poc,vah,val,volumeRatio,bollingerUpper:mid+2*sd,bollingerMiddle:mid,bollingerLower:mid-2*sd,trendStrength:round(Math.abs(e20-e50)/last.close*100,3),score:Math.round(factors.length/6*100),factors,warnings,patterns};
 }
 
