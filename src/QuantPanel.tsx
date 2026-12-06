@@ -7,7 +7,7 @@ import { Activity, BarChart3, BrainCircuit, Gauge, Target } from 'lucide-react';
 
 const fmt=(n:number)=>n.toLocaleString('en-US',{maximumFractionDigits:2});
 export default function QuantPanel({candles,symbol,timeframe}:{candles:Candle[];symbol:string;timeframe:string}) {
-  const [sample,setSample]=useState('all'),[capital,setCapital]=useState(10000),[fee,setFee]=useState(0.1),[slippage,setSlippage]=useState(0.05);
+  const [sample,setSample]=useState('all'),[capital,setCapital]=useState(100),[fee,setFee]=useState(0.1),[slippage,setSlippage]=useState(0.05);
   const data=useMemo(()=>sample==='all'?candles:candles.slice(-Number(sample)),[candles,sample]);
   const q=useMemo(()=>data.length?quantSnapshot(data):null,[data]);
   const indicatorGroups=useMemo(()=>calculateIndicatorGroups(data),[data]);
