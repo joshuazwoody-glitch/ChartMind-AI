@@ -77,14 +77,14 @@ export function quantSnapshot(c:Candle[]):QuantSnapshot {
 export function runBacktest(c:Candle[],startingEquity=10000,feePct=0.10,slippagePct=0.05):BacktestResult {
   let equity=startingEquity,peak=equity,maxDd=0,position:{time:number;price:number;qty:number;entryFee:number}|null=null,feesPaid=0;
   const history:BacktestTrade[]=[],equityCurve:number[]=[equity];
-  const cost=(feePct+slippagePct)/100;
+  const cost=slippagePct/100;
   for(let i=55;i<c.length-1;i++){
     const prefix=c.slice(0,i+1),closes=prefix.map(x=>x.close),e20=ema(closes,20).at(-1)!,e50=ema(closes,50).at(-1)!,r=rsi(closes);
     const fast=ema(closes,12),slow=ema(closes,26),m=fast.at(-1)!-slow.at(-1)!,sig=ema(fast.map((v,j)=>v-slow[j]),9).at(-1)!;
     const next=c[i+1],enter=closes.at(-1)!>e20&&e20>e50&&r>=50&&r<=70&&m>sig;
     const exit=closes.at(-1)!<e20||m<sig||r>78;
     if(!position&&enter){const fill=next.open*(1+cost);const fee=equity*feePct/100;feesPaid+=fee;position={time:next.time,price:fill,qty:(equity-fee)/fill,entryFee:fee};}
-    else if(position&&exit){const fill=next.open*(1-cost),gross=(fill-position.price)*position.qty,fee=fill*position.qty*feePct/100;feesPaid+=fee;const pnl=gross-fee-position.entryFee;equity+=pnl;history.push({entryTime:position.time,exitTime:next.time,entry:position.price,exit:fill,pnlPct:(fill/position.price-1)*100,pnl});position=null;}
+    else if(position&&exit){const fill=next.open*(1-cost),gross=(fill-position.price)*position.qty,fee=fill*position.qty*feePct/100;feesPaid+=fee;const pnl=gross-fee-position.entryFee;equity+=pnl;history.push({entryTime:position.time,exitTime:next.time,entry:position.price,exit:fill,pnlPct:(pnl/(position.price*position.qty))*100,pnl});position=null;}
     const mark=position?equity+(next.close-position.price)*position.qty:equity;peak=Math.max(peak,mark);maxDd=Math.max(maxDd,(peak-mark)/peak*100);equityCurve.push(mark);
   }
   if(position){const last=c.at(-1)!;const fill=last.close*(1-cost),gross=(fill-position.price)*position.qty,fee=fill*position.qty*feePct/100;feesPaid+=fee;const pnl=gross-fee-position.entryFee;equity+=pnl;history.push({entryTime:position.time,exitTime:last.time,entry:position.price,exit:fill,pnlPct:(fill/position.price-1)*100,pnl});}
