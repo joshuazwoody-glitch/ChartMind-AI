@@ -125,6 +125,8 @@ export function runBacktest(c:Candle[],startingEquity=10000,feePct=0.10,slippage
         const entryFee=fill*qty*feeRate;
         feesPaid+=entryFee;
         position={time:next.time,price:fill,qty,entryFee,stop:fill-stopDistance,highWater:next.high};
+        // Protect the entry candle too; otherwise a same-candle stop-out is missed.
+        if(next.low<=position.stop)closePosition(position.stop,next.time);
       }
     }
 
@@ -135,6 +137,8 @@ export function runBacktest(c:Candle[],startingEquity=10000,feePct=0.10,slippage
   if(position){
     const last=c[c.length-1];
     closePosition(last.close,last.time);
+    // The final mark must include exit slippage and fees, not just the pre-exit mark.
+    equityCurve[equityCurve.length-1]=equity;
     const lastMark=equity;
     peak=Math.max(peak,lastMark);maxDd=Math.max(maxDd,peak>0?(peak-lastMark)/peak*100:0);
   }
