@@ -73,9 +73,8 @@ export function quantSnapshot(c:Candle[]):QuantSnapshot {
 }
 
 // Educational long-only simulation. No live orders, margin, or leverage.
-// Signals use closed candles only; entries/exits are filled no earlier than the next candle open.
-// Strategy v2: EMA trend filter + 20-candle price breakout + volume confirmation,
-// with a volatility-based trailing stop and fixed fractional risk sizing.
+// Research-informed channel breakout / trend-filter rule. Signals use completed candles;
+// entries and signal exits are filled on the following candle. Stops are gap-aware.
 export function runBacktest(c:Candle[],startingEquity=10000,feePct=0.10,slippagePct=0.05):BacktestResult {
   let equity=startingEquity,peak=equity,maxDd=0,feesPaid=0;
   let position:{time:number;price:number;qty:number;entryFee:number;stop:number;highWater:number}|null=null;
@@ -85,66 +84,71 @@ export function runBacktest(c:Candle[],startingEquity=10000,feePct=0.10,slippage
     const trs=bars.map((bar,j)=>j===0?bar.high-bar.low:Math.max(bar.high-bar.low,Math.abs(bar.high-bars[j-1].close),Math.abs(bar.low-bars[j-1].close)));
     return mean(trs.slice(-14));
   };
-  const closePosition=(fillRaw:number,time:number)=>{
+  const closePosition=(rawFill:number,time:number)=>{
     if(!position)return;
-    const fill=fillRaw*(1-cost),gross=(fill-position.price)*position.qty;
-    const exitFee=fill*position.qty*feeRate,pnl=gross-exitFee-position.entryFee;
+    const fill=rawFill*(1-cost);
+    const gross=(fill-position.price)*position.qty;
+    const exitFee=fill*position.qty*feeRate;
+    const pnl=gross-exitFee-position.entryFee;
     feesPaid+=exitFee;equity+=pnl;
-    history.push({entryTime:position.time,exitTime:time,entry:position.price,exit:fill,pnlPct:(pnl/(position.price*position.qty))*100,pnl});
+    history.push({entryTime:position.time,exitTime:time,entry:position.price,exit:fill,pnlPct:pnl/(position.price*position.qty)*100,pnl});
     position=null;
   };
-  for(let i=55;i<c.length-1;i++){
+  for(let i=60;i<c.length-1;i++){
     const prefix=c.slice(0,i+1),last=prefix[prefix.length-1],closes=prefix.map(x=>x.close);
-    const e20=ema(closes,20).at(-1)??last.close,e50=ema(closes,50).at(-1)??last.close;
-    const atr=atrFor(prefix),prior=prefix.slice(-21,-1);
-    const priorHigh=prior.length?Math.max(...prior.map(x=>x.high)):Infinity;
-    const averageVolume=mean(prior.map(x=>x.volume));
-    const breakout=last.close>priorHigh&&last.close>e20&&e20>e50&&averageVolume>0&&last.volume>=averageVolume*1.2;
-    const exitSignal=last.close<e20;
-    const next=c[i+1];
+    const trend=mean(closes.slice(-50));
+    const priorBreakout=prefix.slice(-41,-1);
+    const priorExit=prefix.slice(-11,-1);
+    const breakoutHigh=priorBreakout.length?Math.max(...priorBreakout.map(x=>x.high)):Infinity;
+    const exitLow=priorExit.length?Math.min(...priorExit.map(x=>x.low)):-Infinity;
+    const atr=atrFor(prefix),next=c[i+1];
+    const entrySignal=last.close>breakoutHigh&&last.close>trend&&atr>0;
+    const exitSignal=last.close<exitLow||last.close<trend;
 
     if(position){
-      // A gap below the stop is filled at the worse opening price.
+      // A gap through the stop receives the worse next-open fill.
       if(next.open<=position.stop)closePosition(next.open,next.time);
       else if(exitSignal)closePosition(next.open,next.time);
       else if(next.low<=position.stop)closePosition(position.stop,next.time);
       else {
         position.highWater=Math.max(position.highWater,next.high);
-        // Today's completed range only updates the stop for the following candle.
-        const raisedStop=position.highWater-2.5*atr;
-        position.stop=Math.max(position.stop,raisedStop);
+        // Update the trailing stop after this candle; it applies from the next candle.
+        position.stop=Math.max(position.stop,position.highWater-2.5*atr);
       }
-    } else if(breakout&&atr>0) {
+    } else if(entrySignal){
       const fill=next.open*(1+cost);
       const stopDistance=Math.max(2.5*atr,fill*0.005);
       const riskBudget=equity*0.01;
       const riskSizedQty=riskBudget/stopDistance;
-      const cashLimitedQty=(equity*0.95)/fill;
-      const qty=Math.min(riskSizedQty,cashLimitedQty);
+      const exposureLimitedQty=equity*0.95/fill;
+      const qty=Math.min(riskSizedQty,exposureLimitedQty);
       if(Number.isFinite(qty)&&qty>0){
         const entryFee=fill*qty*feeRate;
         feesPaid+=entryFee;
         position={time:next.time,price:fill,qty,entryFee,stop:fill-stopDistance,highWater:next.high};
-        // Protect the entry candle too; otherwise a same-candle stop-out is missed.
+        // Include stop-outs on the entry candle instead of silently skipping them.
         if(next.low<=position.stop)closePosition(position.stop,next.time);
       }
     }
 
     const marked=position?equity-position.entryFee+(next.close-position.price)*position.qty:equity;
-    peak=Math.max(peak,marked);maxDd=Math.max(maxDd,peak>0?(peak-marked)/peak*100:0);
+    peak=Math.max(peak,marked);
+    maxDd=Math.max(maxDd,peak>0?(peak-marked)/peak*100:0);
     equityCurve.push(marked);
   }
   if(position){
     const last=c[c.length-1];
     closePosition(last.close,last.time);
-    // The final mark must include exit slippage and fees, not just the pre-exit mark.
     equityCurve[equityCurve.length-1]=equity;
-    const lastMark=equity;
-    peak=Math.max(peak,lastMark);maxDd=Math.max(maxDd,peak>0?(peak-lastMark)/peak*100:0);
+    peak=Math.max(peak,equity);
+    maxDd=Math.max(maxDd,peak>0?(peak-equity)/peak*100:0);
   }
-  const wins=history.filter(t=>t.pnl>0),grossWin=wins.reduce((s,t)=>s+t.pnl,0),grossLoss=Math.abs(history.filter(t=>t.pnl<0).reduce((s,t)=>s+t.pnl,0));
-  const avgWin=mean(wins.map(t=>t.pnlPct)),losses=history.filter(t=>t.pnl<0),avgLoss=Math.abs(mean(losses.map(t=>t.pnlPct)));
-  const curveReturns=equityCurve.slice(1).map((v,i)=>v/(equityCurve[i]||1)-1),curveMean=mean(curveReturns),curveStd=std(curveReturns);
+  const wins=history.filter(t=>t.pnl>0),grossWin=wins.reduce((s,t)=>s+t.pnl,0);
+  const grossLoss=Math.abs(history.filter(t=>t.pnl<0).reduce((s,t)=>s+t.pnl,0));
+  const avgWin=mean(wins.map(t=>t.pnlPct));
+  const losses=history.filter(t=>t.pnl<0),avgLoss=Math.abs(mean(losses.map(t=>t.pnlPct)));
+  const curveReturns=equityCurve.slice(1).map((v,i)=>v/(equityCurve[i]||1)-1);
+  const curveMean=mean(curveReturns),curveStd=std(curveReturns);
   const sharpeRatio=curveStd?curveMean/curveStd:0,riskReward=avgLoss?avgWin/avgLoss:0;
   return {startEquity:startingEquity,endEquity:equity,totalReturn:(equity/startingEquity-1)*100,buyHoldReturn:c.length?(c.at(-1)!.close/c[0].close-1)*100:0,maxDrawdown:maxDd,winRate:history.length?wins.length/history.length*100:0,trades:history.length,profitFactor:grossLoss?grossWin/grossLoss:grossWin?Infinity:0,avgTrade:history.length?history.reduce((s,t)=>s+t.pnlPct,0)/history.length:0,feesPaid,sharpeRatio,riskReward,equityCurve,history};
 }
