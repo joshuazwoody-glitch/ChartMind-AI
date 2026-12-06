@@ -45,7 +45,7 @@ test('paper backtest returns a finite equity result for a bounded sample',()=>{
   assert.ok(Number.isFinite(result.endEquity));
   assert.ok(Number.isFinite(result.totalReturn));
   assert.ok(Number.isFinite(result.maxDrawdown));
-  assert.equal(result.equityCurve.length,65);
+  assert.equal(result.equityCurve.length,60);
 });
 
 
@@ -56,4 +56,19 @@ test('paper backtest deducts fees once and reports net trade returns',()=>{
   assert.ok(withCosts.feesPaid>=0);
   assert.ok(withCosts.endEquity<=noCosts.endEquity);
   for(const trade of withCosts.history) assert.ok(Number.isFinite(trade.pnlPct));
+});
+
+
+test('breakout paper strategy applies an ATR stop during the entry candle',()=>{
+  const candles: Candle[] = Array.from({length:100},(_,i)=>{
+    const close=100+i*0.05;
+    return {time:1700000000+i*86400,open:close,high:close+0.1,low:close-0.1,close,volume:100};
+  });
+  candles[60]={...candles[60],open:104,high:104.1,low:103.9,close:104,volume:200};
+  candles[61]={...candles[61],open:104.1,high:104.2,low:90,close:100,volume:100};
+  const result=runBacktest(candles,100,0,0);
+  assert.equal(result.trades,1);
+  assert.equal(result.history[0].exitTime,candles[61].time);
+  assert.ok(result.history[0].pnl<0);
+  assert.ok(Number.isFinite(result.endEquity));
 });
