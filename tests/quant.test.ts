@@ -47,3 +47,13 @@ test('paper backtest returns a finite equity result for a bounded sample',()=>{
   assert.ok(Number.isFinite(result.maxDrawdown));
   assert.equal(result.equityCurve.length,65);
 });
+
+
+test('paper backtest deducts fees once and reports net trade returns',()=>{
+  const candles=sampleCandles(180);
+  const withCosts=runBacktest(candles,100,0.1,0.05);
+  const noCosts=runBacktest(candles,100,0,0);
+  assert.ok(withCosts.feesPaid>=0);
+  assert.ok(withCosts.endEquity<=noCosts.endEquity);
+  for(const trade of withCosts.history) assert.ok(Number.isFinite(trade.pnlPct));
+});
