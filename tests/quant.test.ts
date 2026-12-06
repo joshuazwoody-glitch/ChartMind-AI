@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { quantSnapshot, runBacktest } from '../src/quant';
+import { quantSnapshot, runBacktest, runIntradayPaperBacktest } from '../src/quant';
 import { calculateVolumeProfile, detectStructure, detectFairValueGaps, detectLiquidityLevels } from '../src/marketStructure';
 import type { Candle } from '../src/analysis';
 
@@ -71,4 +71,16 @@ test('breakout paper strategy applies an ATR stop during the entry candle',()=>{
   assert.equal(result.history[0].exitTime,candles[61].time);
   assert.ok(result.history[0].pnl<0);
   assert.ok(Number.isFinite(result.endEquity));
+});
+
+
+test('intraday activity simulator stays finite and returns one mark per tested candle',()=>{
+  const candles=sampleCandles(150);
+  const result=runIntradayPaperBacktest(candles,100,0.1,0.05);
+  assert.equal(result.startEquity,100);
+  assert.ok(Number.isFinite(result.endEquity));
+  assert.ok(Number.isFinite(result.totalReturn));
+  assert.ok(Number.isFinite(result.maxDrawdown));
+  assert.equal(result.equityCurve.length,candles.length-30);
+  for(const trade of result.history) assert.ok(Number.isFinite(trade.pnlPct));
 });
