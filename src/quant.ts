@@ -152,3 +152,54 @@ export function runBacktest(c:Candle[],startingEquity=10000,feePct=0.10,slippage
   const sharpeRatio=curveStd?curveMean/curveStd:0,riskReward=avgLoss?avgWin/avgLoss:0;
   return {startEquity:startingEquity,endEquity:equity,totalReturn:(equity/startingEquity-1)*100,buyHoldReturn:c.length?(c.at(-1)!.close/c[0].close-1)*100:0,maxDrawdown:maxDd,winRate:history.length?wins.length/history.length*100:0,trades:history.length,profitFactor:grossLoss?grossWin/grossLoss:grossWin?Infinity:0,avgTrade:history.length?history.reduce((s,t)=>s+t.pnlPct,0)/history.length:0,feesPaid,sharpeRatio,riskReward,equityCurve,history};
 }
+
+
+// Experimental high-activity paper simulator for intraday candles.
+// Signals are calculated only from completed bars; fills occur on the next bar.
+// Long-only, no leverage, and never submits orders.
+export function runIntradayPaperBacktest(c:Candle[],startingEquity=100,feePct=0.10,slippagePct=0.05):BacktestResult {
+  let equity=startingEquity,peak=equity,maxDd=0,feesPaid=0;
+  let position:{time:number;price:number;qty:number;entryFee:number;stop:number;target:number}|null=null;
+  const history:BacktestTrade[]=[],equityCurve:number[]=[equity];
+  const fee=feePct/100,slip=slippagePct/100;
+  const avg=(v:number[])=>v.length?v.reduce((a,b)=>a+b,0)/v.length:0;
+  const emaLast=(v:number[],period:number)=>{if(!v.length)return 0;const k=2/(period+1);let e=v[0];for(let i=1;i<v.length;i++)e=v[i]*k+e*(1-k);return e;};
+  const atr=(bars:Candle[])=>avg(bars.slice(-14).map((x,j,a)=>{const priorIndex=bars.length-a.length+j-1;const prev=priorIndex>=0?bars[priorIndex].close:x.close;return Math.max(x.high-x.low,Math.abs(x.high-prev),Math.abs(x.low-prev));}));
+  const close=(raw:number,time:number)=>{
+    if(!position)return;
+    const fill=raw*(1-slip),exitFee=fill*position.qty*fee;
+    const pnl=(fill-position.price)*position.qty-exitFee-position.entryFee;
+    feesPaid+=exitFee;equity+=pnl;
+    history.push({entryTime:position.time,exitTime:time,entry:position.price,exit:fill,pnlPct:pnl/(position.price*position.qty)*100,pnl});
+    position=null;
+  };
+  for(let i=30;i<c.length-1;i++){
+    const bars=c.slice(0,i+1),closes=bars.map(x=>x.close),fastNow=emaLast(closes.slice(-30),5),slowNow=emaLast(closes.slice(-30),13);
+    const fastPrev=emaLast(closes.slice(0,-1).slice(-30),5),slowPrev=emaLast(closes.slice(0,-1).slice(-30),13);
+    const crossUp=fastPrev<=slowPrev&&fastNow>slowNow;
+    const crossDown=fastPrev>=slowPrev&&fastNow<slowNow;
+    const volatility=atr(bars),next=c[i+1];
+    if(position){
+      // Conservative ordering: if stop and target are both touched, assume stop first.
+      if(next.open<=position.stop)close(next.open,next.time);
+      else if(next.low<=position.stop)close(position.stop,next.time);
+      else if(next.high>=position.target)close(position.target,next.time);
+      else if(crossDown)close(next.open,next.time);
+    } else if(crossUp&&volatility>0){
+      const fill=next.open*(1+slip),distance=Math.max(volatility*1.5,fill*0.001);
+      const qty=Math.min((equity*0.005)/distance,(equity*0.5)/fill);
+      if(Number.isFinite(qty)&&qty>0){
+        const entryFee=fill*qty*fee;feesPaid+=entryFee;
+        position={time:next.time,price:fill,qty,entryFee,stop:fill-distance,target:fill+distance*1.5};
+        if(next.low<=position.stop)close(position.stop,next.time);
+      }
+    }
+    const marked=position?equity-position.entryFee+(next.close-position.price)*position.qty:equity;
+    peak=Math.max(peak,marked);maxDd=Math.max(maxDd,peak>0?(peak-marked)/peak*100:0);equityCurve.push(marked);
+  }
+  if(position){const last=c[c.length-1];close(last.close,last.time);equityCurve[equityCurve.length-1]=equity;}
+  const wins=history.filter(t=>t.pnl>0),grossWin=wins.reduce((s,t)=>s+t.pnl,0),grossLoss=Math.abs(history.filter(t=>t.pnl<0).reduce((s,t)=>s+t.pnl,0));
+  const avgWin=avg(wins.map(t=>t.pnlPct)),losses=history.filter(t=>t.pnl<0),avgLoss=Math.abs(avg(losses.map(t=>t.pnlPct)));
+  const changes=equityCurve.slice(1).map((v,i)=>v/(equityCurve[i]||1)-1),m=avg(changes),sd=Math.sqrt(avg(changes.map(x=>(x-m)**2)));
+  return {startEquity:startingEquity,endEquity:equity,totalReturn:(equity/startingEquity-1)*100,buyHoldReturn:c.length?(c.at(-1)!.close/c[0].close-1)*100:0,maxDrawdown:maxDd,winRate:history.length?wins.length/history.length*100:0,trades:history.length,profitFactor:grossLoss?grossWin/grossLoss:grossWin?Infinity:0,avgTrade:history.length?avg(history.map(t=>t.pnlPct)):0,feesPaid,sharpeRatio:sd?m/sd:0,riskReward:avgLoss?avgWin/avgLoss:0,equityCurve,history};
+}
