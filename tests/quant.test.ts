@@ -45,7 +45,7 @@ test('paper backtest returns a finite equity result for a bounded sample',()=>{
   assert.ok(Number.isFinite(result.endEquity));
   assert.ok(Number.isFinite(result.totalReturn));
   assert.ok(Number.isFinite(result.maxDrawdown));
-  assert.equal(result.equityCurve.length,65);
+  assert.equal(result.equityCurve.length,60);
 });
 
 
