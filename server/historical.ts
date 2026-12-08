@@ -1,7 +1,7 @@
 import type { Candle } from '../src/analysis';
 
 const PAIRS: Record<string, string> = {
-  BTCUSD: 'BTCUSD', ETHUSD: 'ETHUSD', XRPUSD: 'XRPUSD', SOLUSD: 'SOLUSD',
+  BTCUSD: 'BTCUSDT', ETHUSD: 'ETHUSDT', XRPUSD: 'XRPUSDT', SOLUSD: 'SOLUSDT',
 };
 
 /** Binance.US public spot candles, paginated so a five-year daily window is not truncated to 500 rows. */
@@ -24,14 +24,14 @@ export async function fetchFiveYearDailyHistory(
   let pages = 0;
 
   while (cursor < end && pages < 10) {
-    const url = new URL('https://api.binance.us/api/v3/klines');
+    const url = new URL('https://api.binance.com/api/v3/klines');
     url.searchParams.set('symbol', pair);
     url.searchParams.set('interval', '1d');
     url.searchParams.set('startTime', String(cursor));
     url.searchParams.set('endTime', String(end));
     url.searchParams.set('limit', '1000');
     const response = await fetcher(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
-    if (!response.ok) throw new Error(`Binance.US history HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`Binance public history HTTP ${response.status}`);
     const payload: unknown = await response.json();
     if (!Array.isArray(payload)) throw new Error('Binance.US returned an invalid candle page');
     if (!payload.length) break;
@@ -56,5 +56,5 @@ export async function fetchFiveYearDailyHistory(
 
   const unique = [...new Map(rows.sort((a,b)=>a.time-b.time).map(c=>[c.time,c])).values()];
   if (unique.length < 1500) throw new Error(`Historical feed returned only ${unique.length} daily candles; five-year coverage was not established`);
-  return { candles: unique, source: 'Binance.US public spot klines (daily)', requestedFrom: Math.floor(start/1000), requestedTo: Math.floor(end/1000) };
+  return { candles: unique, source: 'Binance public spot klines (USDT quote, daily)', requestedFrom: Math.floor(start/1000), requestedTo: Math.floor(end/1000) };
 }
