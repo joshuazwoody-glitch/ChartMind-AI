@@ -10,7 +10,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "start:api": "tsx server/index.ts",
-    "test": "tsx --test tests/marketData.test.ts tests/quant.test.ts tests/backtestValidation.test.ts tests/datasetAudit.test.ts tests/marketRegimes.test.ts tests/indicatorContext.test.ts tests/historical.test.ts"
+    "test": "tsx --test tests/marketData.test.ts tests/quant.test.ts tests/backtestValidation.test.ts tests/datasetAudit.test.ts tests/marketRegimes.test.ts tests/indicatorContext.test.ts tests/historical.test.ts",
+    "report:five-year": "tsx scripts/five-year-paper-pnl.ts"
   },
   "dependencies": {
     "express": "^4.21.2",
