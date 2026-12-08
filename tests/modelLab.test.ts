@@ -43,7 +43,7 @@ test('research lab creates 1,110 descriptive models and holds out the latest obs
 });
 
 test('research lab declines to score when chronological holdout is unavailable', () => {
-  const report = runResearchLab(candles(130));
+  const report = runResearchLab(candles(120));
   assert.equal(report.scores.length, 0);
   assert.match(report.caveat, /Insufficient observations/);
 });
