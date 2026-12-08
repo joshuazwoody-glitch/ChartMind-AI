@@ -117,8 +117,10 @@ function trainNetwork(
   const outputWeights = Array.from({ length: 3 }, () =>
     Array.from({ length: hidden }, () => (rand() - 0.5) * 0.08));
   const outputBias = Array(3).fill(0);
+  const stride = Math.max(1, Math.ceil(x.length / 1500));
+  const sampleIndices = Array.from({ length: Math.ceil(x.length / stride) }, (_, i) => i * stride);
   for (let epoch = 0; epoch < epochs; epoch++) {
-    for (let i = 0; i < x.length; i++) {
+    for (const i of sampleIndices) {
       const h = inputWeights.map((weights, k) =>
         Math.tanh(x[i].reduce((s, v, j) => s + v * weights[j], hiddenBias[k])));
       const probs = softmax(outputWeights.map((weights, c) =>
