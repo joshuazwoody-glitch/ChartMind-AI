@@ -5,35 +5,50 @@ async function main() {
   const symbol = process.env.REPORT_SYMBOL ?? 'XRPUSD';
   const history = await fetchOneWeekMinuteHistory(symbol);
   const report = runResearchLab(history.candles);
-  const byFamily = (family: 'simple' | 'composite' | 'neural') => {
-    const rows = report.scores.filter(x => x.family === family);
-    return {
-      count: rows.length,
-      meanAccuracyPct: rows.length
-        ? Number((rows.reduce((s, x) => s + x.accuracy, 0) / rows.length * 100).toFixed(2))
-        : null,
-      bestAccuracyPct: rows.length
-        ? Number((Math.max(...rows.map(x => x.accuracy)) * 100).toFixed(2))
-        : null,
-    };
-  };
+
+  // Rank only by class-balanced metrics. Raw accuracy is deliberately excluded
+  // because the "typical" class dominates this dataset.
+  const topFive = [...report.scores]
+    .sort((a, b) =>
+      ((b.balancedAccuracy + b.macroF1) / 2) -
+      ((a.balancedAccuracy + a.macroF1) / 2) ||
+      b.macroF1 - a.macroF1 ||
+      a.id.localeCompare(b.id)
+    )
+    .slice(0, 5)
+    .map((score, index) => ({
+      rank: index + 1,
+      id: score.id,
+      family: score.family,
+      balancedAccuracyPct: Number((score.balancedAccuracy * 100).toFixed(2)),
+      macroF1Pct: Number((score.macroF1 * 100).toFixed(2)),
+      accuracyPct: Number((score.accuracy * 100).toFixed(2)),
+      evaluated: score.evaluated,
+      selectionScorePct: Number((((score.balancedAccuracy + score.macroF1) / 2) * 100).toFixed(2)),
+    }));
+
   process.stdout.write(JSON.stringify({
     kind: 'descriptive market-context classification research; not a trading system',
     symbol,
     timeframe: '1m',
     source: history.source,
-    actualFrom: new Date(history.candles[0].time * 1000).toISOString(),
-    actualTo: new Date(history.candles.at(-1)!.time * 1000).toISOString(),
+    actualFrom: history.candles.length ? new Date(history.candles[0].time * 1000).toISOString() : null,
+    actualTo: history.candles.length ? new Date(history.candles.at(-1)!.time * 1000).toISOString() : null,
     candles: history.candles.length,
     missingMinuteGaps: history.gapCount,
-    ...report,
-    familySummary: {
-      simple: byFamily('simple'),
-      composite: byFamily('composite'),
-      neural: byFamily('neural'),
-    },
+    modelCounts: report.modelCounts,
+    featureCount: report.featureCount,
+    observations: report.observations,
+    trainObservations: report.trainObservations,
+    testObservations: report.testObservations,
+    labelCounts: report.labelCounts,
+    majorityBaseline: report.majorityBaseline,
+    rollingBaselineFolds: report.rollingBaselineFolds,
+    topFive,
+    caveat: report.caveat,
   }, null, 2) + '\\n');
 }
+
 main().catch(error => {
   process.stderr.write((error instanceof Error ? error.stack : String(error)) + '\\n');
   process.exitCode = 1;
