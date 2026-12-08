@@ -10,7 +10,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "start:api": "tsx server/index.ts",
-    "test": "tsx --test tests/marketData.test.ts tests/quant.test.ts tests/backtestValidation.test.ts"
+    "test": "tsx --test tests/marketData.test.ts tests/quant.test.ts tests/backtestValidation.test.ts tests/datasetAudit.test.ts"
   },
   "dependencies": {
     "express": "^4.21.2",
@@ -30,4 +30,4 @@
     "typescript": "^5.7.2",
     "vite": "^6.0.5"
   }
-}
+}\n
