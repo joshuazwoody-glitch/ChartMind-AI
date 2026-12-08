@@ -3,6 +3,7 @@ import type { Candle } from './analysis';
 import { quantSnapshot, runBacktest } from './quant';
 import { calculateIndicatorGroups } from './indicators';
 import { analyzeWyckoffElliott } from './structure';
+import { classifyMarketRegimes } from './marketRegimes';
 import { Activity, BarChart3, BrainCircuit, Gauge, Target } from 'lucide-react';
 
 const fmt=(n:number)=>n.toLocaleString('en-US',{maximumFractionDigits:2});
@@ -12,6 +13,7 @@ export default function QuantPanel({candles,symbol,timeframe}:{candles:Candle[];
   const q=useMemo(()=>data.length?quantSnapshot(data):null,[data]);
   const indicatorGroups=useMemo(()=>calculateIndicatorGroups(data),[data]);
   const structure=useMemo(()=>analyzeWyckoffElliott(data),[data]);
+  const regime=useMemo(()=>classifyMarketRegimes(data),[data]);
   const bt=useMemo(()=>data.length>60?runBacktest(data,capital,fee,slippage):null,[data,capital,fee,slippage]);
   const stat=(label:string,value:string,sub:string)=><div className="q-stat"><small>{label}</small><b>{value}</b><span>{sub}</span></div>;
   return <div className="quant-panel">
@@ -23,6 +25,7 @@ export default function QuantPanel({candles,symbol,timeframe}:{candles:Candle[];
       {stat('Bollinger upper',q?fmt(q.bollingerUpper):'—','20-period, 2σ')}{stat('Bollinger lower',q?fmt(q.bollingerLower):'—','20-period, 2σ')}
     </div>
     <section className="q-card indicator-library"><h3>Technical indicator library</h3><p className="q-muted">Computed from loaded OHLCV candles. Values are descriptive measurements, not trade recommendations.</p>{['Price & Trend','Momentum','Volume & Liquidity','Volatility & Range'].map(group=><div className="indicator-group" key={group}><h4>{group}</h4><div className="indicator-grid">{indicatorGroups.filter(x=>x.group===group).map(item=><div className="indicator-cell" key={item.name}><small>{item.name}</small><b>{item.value}</b><span>{item.note}</span></div>)}</div></div>)}</section>
+    <section className="q-card regime-card"><h3>Market regime lenses</h3><p className="q-muted">Descriptive context only — these labels do not generate entries, exits, or trading recommendations.</p><div className="q-factor"><b>Current context:</b> {regime.primaryRegime} · {regime.sampleSize} valid candles</div><div className="indicator-grid">{regime.observations.map(item=><div className="indicator-cell" key={item.name}><small>{item.name}</small><b>{item.status}</b><span>{item.description}</span></div>)}</div></section>
     <section className="q-card structure-card"><h3>Wyckoff & Elliott Wave analysis</h3><p className="q-muted">Heuristic candidates from loaded OHLCV candles. Confirmed swing pivots are delayed by the pivot radius; phase and wave labels are interpretive, not objective facts.</p><div className="indicator-grid">{structure.map(x=><div className="indicator-cell" key={x.name}><small>{x.name} · {x.confidence} confidence</small><b>{x.value}</b><span>{x.detail}</span></div>)}</div></section>
     <div className="q-columns">
       <section className="q-card"><h4><BrainCircuit size={15}/> Evidence ranking</h4><div className="q-meter"><i style={{width:(q?.score??0)+'%'}}/></div><p className="q-muted">Confluence score counts supporting conditions; it is not a probability of profit.</p>{q?.factors.map((x,i)=><div className="q-factor good" key={i}><span>＋</span>{x}</div>)}{q?.warnings.map((x,i)=><div className="q-factor warn" key={i}><span>−</span>{x}</div>)}</section>
