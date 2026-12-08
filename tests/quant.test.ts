@@ -46,6 +46,7 @@ test('paper backtest returns a finite equity result for a bounded sample',()=>{
   assert.ok(Number.isFinite(result.totalReturn));
   assert.ok(Number.isFinite(result.maxDrawdown));
   assert.equal(result.equityCurve.length,65);
+  assert.ok(Math.abs(result.equityCurve.at(-1)! - result.endEquity) < 1e-8, 'final equity-curve point must include any forced liquidation costs');
 });
 
 
