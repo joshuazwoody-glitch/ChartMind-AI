@@ -37,6 +37,12 @@ async function main() {
       meanHoldoutAccuracyPct: scores.length
         ? Number((scores.reduce((sum, score) => sum + score.accuracy, 0) / scores.length * 100).toFixed(2))
         : null,
+      meanBalancedAccuracyPct: scores.length
+        ? Number((scores.reduce((sum, score) => sum + score.balancedAccuracy, 0) / scores.length * 100).toFixed(2))
+        : null,
+      meanMacroF1Pct: scores.length
+        ? Number((scores.reduce((sum, score) => sum + score.macroF1, 0) / scores.length * 100).toFixed(2))
+        : null,
     };
   };
   const report = {
@@ -60,6 +66,9 @@ async function main() {
       observations: research.observations,
       chronologicalTrainObservations: research.trainObservations,
       chronologicalHoldoutObservations: research.testObservations,
+      majorityBaseline: research.majorityBaseline,
+      baselineClassMetrics: research.classMetrics,
+      rollingMajorityBaselineFolds: research.rollingBaselineFolds,
       holdoutAccuracyByFamily: {
         simple: modelFamilySummary('simple'),
         composite: modelFamilySummary('composite'),
