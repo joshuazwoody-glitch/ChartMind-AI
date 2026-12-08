@@ -55,9 +55,14 @@ export function auditHistoryCoverage(
   const firstTime = unique[0]?.time ?? null;
   const lastTime = unique.at(-1)?.time ?? null;
   const elapsedDays = firstTime !== null && lastTime !== null ? (lastTime - firstTime) / 86400 : 0;
-  const requiredEnd = firstTime === null ? Infinity : new Date(firstTime * 1000);
-  if (firstTime !== null) requiredEnd.setUTCFullYear(requiredEnd.getUTCFullYear() + requiredYears);
-  const sufficient = firstTime !== null && lastTime !== null && lastTime >= requiredEnd.getTime() / 1000;
+  const requiredEndSeconds = firstTime === null
+    ? Infinity
+    : (() => {
+        const date = new Date(firstTime * 1000);
+        date.setUTCFullYear(date.getUTCFullYear() + requiredYears);
+        return date.getTime() / 1000;
+      })();
+  const sufficient = firstTime !== null && lastTime !== null && lastTime >= requiredEndSeconds;
   return {
     sufficient,
     requiredYears,
