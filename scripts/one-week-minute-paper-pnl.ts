@@ -1,5 +1,6 @@
 import { fetchOneWeekMinuteHistory } from '../server/historical';
 import { runBacktest } from '../src/quant';
+import { buildResearchRows, runResearchLab, type ContextClass } from '../src/research/modelLab';
 
 async function main() {
   const symbol = process.env.REPORT_SYMBOL ?? 'XRPUSD';
@@ -9,6 +10,35 @@ async function main() {
   const history = await fetchOneWeekMinuteHistory(symbol);
   const candles = history.candles;
   const result = runBacktest(candles, startingBalance, feePct, slippagePct);
+
+  // Read-only research overlay: it never changes the baseline tester's trades.
+  const researchRows = buildResearchRows(candles);
+  const contextByTime = new Map(researchRows.map(row => [row.time, row.label]));
+  const contextNames: Record<ContextClass, string> = {
+    0: 'quiet volatility', 1: 'typical volatility', 2: 'elevated volatility',
+  };
+  const pnlByContext = ([0, 1, 2] as ContextClass[]).map(context => {
+    const trades = result.history.filter(trade => contextByTime.get(trade.entryTime) === context);
+    return {
+      context: contextNames[context],
+      closedPositions: trades.length,
+      netTradePnl: Number(trades.reduce((sum, trade) => sum + trade.pnl, 0).toFixed(2)),
+      winRatePct: trades.length
+        ? Number((trades.filter(trade => trade.pnl > 0).length / trades.length * 100).toFixed(2))
+        : null,
+    };
+  });
+  const unclassifiedTrades = result.history.filter(trade => !contextByTime.has(trade.entryTime)).length;
+  const research = runResearchLab(candles);
+  const modelFamilySummary = (family: 'simple' | 'composite' | 'neural') => {
+    const scores = research.scores.filter(score => score.family === family);
+    return {
+      modelCount: scores.length,
+      meanHoldoutAccuracyPct: scores.length
+        ? Number((scores.reduce((sum, score) => sum + score.accuracy, 0) / scores.length * 100).toFixed(2))
+        : null,
+    };
+  };
   const report = {
     kind: 'one-week historical educational paper simulation; not live trading',
     symbol,
@@ -23,6 +53,22 @@ async function main() {
     pages: history.pages,
     missingMinuteGaps: history.gapCount,
     assumptions: { startingBalance, feePctPerSide: feePct, slippagePctPerSide: slippagePct, leverage: 1, baseline: 'existing fixed EMA/RSI/MACD model; unchanged' },
+    researchDiagnostics: {
+      mode: 'read-only; no model output changes entries, exits, sizing, or baseline P&L',
+      models: research.modelCounts,
+      featuresPerCandle: research.featureCount,
+      observations: research.observations,
+      chronologicalTrainObservations: research.trainObservations,
+      chronologicalHoldoutObservations: research.testObservations,
+      holdoutAccuracyByFamily: {
+        simple: modelFamilySummary('simple'),
+        composite: modelFamilySummary('composite'),
+        neural: modelFamilySummary('neural'),
+      },
+      observedContextTradeAudit: pnlByContext,
+      unclassifiedTrades,
+      caveat: research.caveat,
+    },
     pnl: {
       netDollars: Number((result.endEquity - startingBalance).toFixed(2)),
       endingBalance: Number(result.endEquity.toFixed(2)),
