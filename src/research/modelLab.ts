@@ -94,7 +94,12 @@ function seeded(seed: number) {
   let state = seed >>> 0;
   return () => { state = (1664525 * state + 1013904223) >>> 0; return state / 4294967296; };
 }
-type Network = { weights: number[][]; biases: number[] };
+type Network = {
+  inputWeights: number[][];
+  hiddenBias: number[];
+  outputWeights: number[][];
+  outputBias: number[];
+};
 function softmax(logits: number[]): number[] {
   const m = Math.max(...logits);
   const exps = logits.map(x => Math.exp(clamp(x - m, -30, 30)));
@@ -103,42 +108,45 @@ function softmax(logits: number[]): number[] {
 }
 function trainNetwork(
   x: number[][], y: ContextClass[], hidden: number, seed: number,
-  epochs = 5, learningRate = 0.025,
+  epochs = 5, learningRate = 0.01,
 ): Network {
   const rand = seeded(seed);
-  const weights = Array.from({ length: 3 }, () =>
-    Array.from({ length: hidden * 100 + hidden }, () => (rand() - 0.5) * 0.08));
-  const biases = Array(3).fill(0);
+  const inputWeights = Array.from({ length: hidden }, () =>
+    Array.from({ length: 100 }, () => (rand() - 0.5) * 0.08));
+  const hiddenBias = Array(hidden).fill(0);
+  const outputWeights = Array.from({ length: 3 }, () =>
+    Array.from({ length: hidden }, () => (rand() - 0.5) * 0.08));
+  const outputBias = Array(3).fill(0);
   for (let epoch = 0; epoch < epochs; epoch++) {
     for (let i = 0; i < x.length; i++) {
-      const h = Array.from({ length: hidden }, (_, k) =>
-        Math.tanh(x[i].reduce((s, v, j) => s + v * weights[0][k * 100 + j], 0) + weights[0][hidden * 100 + k]));
-      const logits = Array.from({ length: 3 }, (_, c) =>
-        h.reduce((s, v, k) => s + v * weights[c][hidden * 100 + k], 0) + biases[c]);
-      const probs = softmax(logits);
+      const h = inputWeights.map((weights, k) =>
+        Math.tanh(x[i].reduce((s, v, j) => s + v * weights[j], hiddenBias[k])));
+      const probs = softmax(outputWeights.map((weights, c) =>
+        h.reduce((s, v, k) => s + v * weights[k], outputBias[c])));
+      const outputErrors = probs.map((p, c) => p - (y[i] === c ? 1 : 0));
+      const hiddenErrors = Array(hidden).fill(0);
       for (let c = 0; c < 3; c++) {
-        const error = probs[c] - (y[i] === c ? 1 : 0);
-        biases[c] -= learningRate * error;
         for (let k = 0; k < hidden; k++) {
-          weights[c][hidden * 100 + k] -= learningRate * error * h[k];
-          const hiddenError = error * weights[c][hidden * 100 + k] * (1 - h[k] * h[k]);
-          for (let j = 0; j < 100; j++) {
-            weights[0][k * 100 + j] -= learningRate * hiddenError * x[i][j];
-          }
-          weights[0][hidden * 100 + k] -= learningRate * hiddenError;
+          hiddenErrors[k] += outputErrors[c] * outputWeights[c][k];
+          outputWeights[c][k] -= learningRate * outputErrors[c] * h[k];
         }
+        outputBias[c] -= learningRate * outputErrors[c];
+      }
+      for (let k = 0; k < hidden; k++) {
+        const delta = hiddenErrors[k] * (1 - h[k] * h[k]);
+        for (let j = 0; j < 100; j++) inputWeights[k][j] -= learningRate * delta * x[i][j];
+        hiddenBias[k] -= learningRate * delta;
       }
     }
   }
-  return { weights, biases };
+  return { inputWeights, hiddenBias, outputWeights, outputBias };
 }
 function predictNetwork(net: Network, x: number[]): ContextClass {
-  const hidden = net.weights[0].length / 101;
-  const h = Array.from({ length: hidden }, (_, k) =>
-    Math.tanh(x.reduce((s, v, j) => s + v * net.weights[0][k * 100 + j], 0) + net.weights[0][hidden * 100 + k]));
-  const logits = Array.from({ length: 3 }, (_, c) =>
-    h.reduce((s, v, k) => s + v * net.weights[c][hidden * 100 + k], 0) + net.biases[c]);
-  return softmax(logits).indexOf(Math.max(...softmax(logits))) as ContextClass;
+  const h = net.inputWeights.map((weights, k) =>
+    Math.tanh(x.reduce((s, v, j) => s + v * weights[j], net.hiddenBias[k])));
+  const probs = softmax(net.outputWeights.map((weights, c) =>
+    h.reduce((s, v, k) => s + v * weights[k], net.outputBias[c])));
+  return probs.indexOf(Math.max(...probs)) as ContextClass;
 }
 
 /**
