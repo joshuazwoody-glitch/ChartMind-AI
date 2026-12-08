@@ -8,7 +8,9 @@ import type { Candle } from '../analysis';
  */
 export type ContextClass = 0 | 1 | 2;
 export type FeatureRow = { time: number; values: number[]; label: ContextClass };
-export type ModelScore = { id: string; family: 'simple' | 'composite' | 'neural'; accuracy: number; evaluated: number };
+export type ModelScore = { id: string; family: 'simple' | 'composite' | 'neural'; accuracy: number; balancedAccuracy: number; macroF1: number; evaluated: number };
+export type ClassMetric = { className: 'quiet' | 'typical' | 'elevated'; precision: number; recall: number; f1: number; support: number };
+export type RollingFold = { fold: number; trainObservations: number; testObservations: number; majorityBaselineAccuracy: number; majorityBaselineBalancedAccuracy: number };
 export type ResearchLabReport = {
   modelCounts: { simple: number; composite: number; neural: number; total: number };
   featureCount: number;
@@ -17,6 +19,9 @@ export type ResearchLabReport = {
   testObservations: number;
   labelCounts: { quiet: number; typical: number; elevated: number };
   scores: ModelScore[];
+  majorityBaseline: { accuracy: number; balancedAccuracy: number } | null;
+  classMetrics: ClassMetric[];
+  rollingBaselineFolds: RollingFold[];
   caveat: string;
 };
 
@@ -85,6 +90,51 @@ function majority(labels: ContextClass[]): ContextClass {
   labels.forEach(x => counts[x]++);
   return counts.indexOf(Math.max(...counts)) as ContextClass;
 }
+
+function classificationMetrics(predictions: number[], labels: ContextClass[]) {
+  const matrix = Array.from({ length: 3 }, () => [0, 0, 0]);
+  predictions.forEach((prediction, i) => { matrix[labels[i]][prediction]++; });
+  const perClass = matrix.map((row, cls) => {
+    const tp = row[cls];
+    const predicted = matrix.reduce((sum, actualRow) => sum + actualRow[cls], 0);
+    const support = row.reduce((sum, n) => sum + n, 0);
+    const precision = predicted ? tp / predicted : 0;
+    const recall = support ? tp / support : 0;
+    const f1 = precision + recall ? 2 * precision * recall / (precision + recall) : 0;
+    return { precision, recall, f1, support };
+  });
+  return {
+    accuracy: accuracy(predictions, labels),
+    balancedAccuracy: perClass.filter(x => x.support > 0).length
+      ? mean(perClass.filter(x => x.support > 0).map(x => x.recall)) : 0,
+    macroF1: mean(perClass.map(x => x.f1)),
+    perClass,
+  };
+}
+function rollingMajorityFolds(rows: FeatureRow[]): RollingFold[] {
+  const folds: RollingFold[] = [];
+  const block = Math.floor(rows.length * 0.15);
+  if (block < 1) return folds;
+  for (let fold = 0; fold < 3; fold++) {
+    const trainEnd = Math.floor(rows.length * (0.50 + fold * 0.15));
+    const testEnd = Math.min(rows.length, trainEnd + block);
+    const train = rows.slice(0, trainEnd);
+    const test = rows.slice(trainEnd, testEnd);
+    if (!train.length || !test.length) continue;
+    const prediction = majority(train.map(row => row.label));
+    const predictions = test.map(() => prediction);
+    const metrics = classificationMetrics(predictions, test.map(row => row.label));
+    folds.push({
+      fold: fold + 1,
+      trainObservations: train.length,
+      testObservations: test.length,
+      majorityBaselineAccuracy: metrics.accuracy,
+      majorityBaselineBalancedAccuracy: metrics.balancedAccuracy,
+    });
+  }
+  return folds;
+}
+
 function standardize(train: FeatureRow[], rows: FeatureRow[]) {
   const mu = Array.from({ length: 100 }, (_, j) => mean(train.map(r => r.values[j])));
   const sigma = Array.from({ length: 100 }, (_, j) => std(train.map(r => r.values[j])) || 1);
@@ -170,12 +220,15 @@ export function runResearchLab(candles: Candle[]): ResearchLabReport {
       featureCount: 100, observations: rows.length, trainObservations: train.length,
       testObservations: test.length,
       labelCounts: { quiet: 0, typical: 0, elevated: 0 }, scores,
+      majorityBaseline: null, classMetrics: [], rollingBaselineFolds: rollingMajorityFolds(rows),
       caveat: 'Insufficient observations for a chronological train/test evaluation; no model scores were produced.',
     };
   }
   const trainZ = standardize(train, train);
   const testZ = standardize(train, test);
   const counts = { quiet: rows.filter(r => r.label === 0).length, typical: rows.filter(r => r.label === 1).length, elevated: rows.filter(r => r.label === 2).length };
+  const baselineMetrics = classificationMetrics(test.map(() => baseline), labels);
+  const classNames = ['quiet', 'typical', 'elevated'] as const;
 
   // 100 features x 10 fixed diagnostic cutoffs = 1,000 simple classifiers.
   for (let feature = 0; feature < 100; feature++) {
@@ -184,7 +237,8 @@ export function runResearchLab(candles: Candle[]): ResearchLabReport {
       const trainPred = trainZ.map(x => x[feature] > threshold ? 2 : x[feature] < -threshold ? 0 : 1);
       const fallback = accuracy(trainPred, trainLabels);
       const testPred = testZ.map(x => x[feature] > threshold ? 2 : x[feature] < -threshold ? 0 : 1);
-      scores.push({ id: 'simple-' + String(feature + 1).padStart(3, '0') + '-' + String(band + 1).padStart(2, '0'), family: 'simple', accuracy: accuracy(testPred, labels), evaluated: labels.length });
+      const metrics = classificationMetrics(testPred, labels);
+      scores.push({ id: 'simple-' + String(feature + 1).padStart(3, '0') + '-' + String(band + 1).padStart(2, '0'), family: 'simple', accuracy: metrics.accuracy, balancedAccuracy: metrics.balancedAccuracy, macroF1: metrics.macroF1, evaluated: labels.length });
       void fallback;
     }
   }
@@ -200,19 +254,24 @@ export function runResearchLab(candles: Candle[]): ResearchLabReport {
     const labelsByTrain = trainPred.length ? trainLabels : [];
     void labelsByTrain;
     const predictions = testScores.map(v => v > 0.5 ? 2 : v < -0.5 ? 0 : 1);
-    scores.push({ id: 'composite-' + String(model + 1).padStart(3, '0'), family: 'composite', accuracy: accuracy(predictions, labels), evaluated: labels.length });
+    const metrics = classificationMetrics(predictions, labels);
+    scores.push({ id: 'composite-' + String(model + 1).padStart(3, '0'), family: 'composite', accuracy: metrics.accuracy, balancedAccuracy: metrics.balancedAccuracy, macroF1: metrics.macroF1, evaluated: labels.length });
   }
   // Ten compact MLP variants, trained only on the first 70% and scored on the last 30%.
   const widths = [4, 5, 6, 7, 8, 9, 10, 12, 14, 16];
   for (let i = 0; i < widths.length; i++) {
     const net = trainNetwork(trainZ, trainLabels, widths[i], 20261208 + i);
     const predictions = testZ.map(x => predictNetwork(net, x));
-    scores.push({ id: 'neural-' + String(i + 1).padStart(2, '0') + '-h' + widths[i], family: 'neural', accuracy: accuracy(predictions, labels), evaluated: labels.length });
+    const metrics = classificationMetrics(predictions, labels);
+    scores.push({ id: 'neural-' + String(i + 1).padStart(2, '0') + '-h' + widths[i], family: 'neural', accuracy: metrics.accuracy, balancedAccuracy: metrics.balancedAccuracy, macroF1: metrics.macroF1, evaluated: labels.length });
   }
   return {
     modelCounts: { simple: 1000, composite: 100, neural: 10, total: 1110 },
     featureCount: 100, observations: rows.length, trainObservations: train.length,
     testObservations: test.length, labelCounts: counts, scores,
-    caveat: 'Descriptive volatility-regime classification only. Chronological 70/30 split; no future-price target, trade signal, profitability claim, or live execution. Accuracy measures agreement with the defined retrospective context labels, not predictive trading value.',
+    majorityBaseline: { accuracy: baselineMetrics.accuracy, balancedAccuracy: baselineMetrics.balancedAccuracy },
+    classMetrics: baselineMetrics.perClass.map((metric, i) => ({ className: classNames[i], ...metric })),
+    rollingBaselineFolds: rollingMajorityFolds(rows),
+    caveat: 'Descriptive volatility-regime classification only. Chronological 70/30 holdout plus three expanding-window majority-baseline checks; no future-price target, trade signal, profitability claim, or live execution. Accuracy measures agreement with the defined retrospective context labels, not predictive trading value.',
   };
 }
