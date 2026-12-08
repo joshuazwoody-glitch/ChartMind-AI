@@ -28,3 +28,28 @@ test('historical importer rejects unsupported pairs and invalid year ranges', as
   await assert.rejects(() => fetchFiveYearDailyHistory('DOGEUSD',5,fetch,Date.now()), /Unsupported symbol/);
   await assert.rejects(() => fetchFiveYearDailyHistory('XRPUSD',6,fetch,Date.now()), /Years must/);
 });
+
+
+test('one-week minute importer paginates, sorts, deduplicates and counts gaps', async () => {
+  const now = Date.UTC(2026, 0, 8, 0, 0, 0);
+  let calls = 0;
+  const fakeFetch: typeof fetch = async (input) => {
+    calls++;
+    const url = new URL(String(input));
+    assert.equal(url.searchParams.get('granularity'), '60');
+    const start = Date.parse(url.searchParams.get('start')!) / 1000;
+    const end = Date.parse(url.searchParams.get('end')!) / 1000;
+    const rows: number[][] = [];
+    for (let time=start; time<end && rows.length<300; time+=60) {
+      rows.push([time,99,102,100,101,12]);
+    }
+    return new Response(JSON.stringify(rows.reverse()), {status:200,headers:{'Content-Type':'application/json'}});
+  };
+  const { fetchOneWeekMinuteHistory } = await import('../server/historical');
+  const result = await fetchOneWeekMinuteHistory('XRPUSD', fakeFetch, now);
+  assert.equal(calls, 34);
+  assert.equal(result.pages, 34);
+  assert.equal(result.candles.length, 10080);
+  assert.equal(result.gapCount, 0);
+  assert.equal(result.source, 'Coinbase Exchange public spot candles (1 minute)');
+});
