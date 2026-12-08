@@ -87,9 +87,12 @@ export function auditEquityCurve(points: EquityPoint[]): EquityAudit {
   }
   const dailyRows = [...daily.entries()].sort(([a], [b]) => a.localeCompare(b));
   const dailyReturns: DailyReturn[] = [];
-  let previous = clean[0]?.equity ?? 0;
-  for (const [day, point] of dailyRows) {
-    if (point.time === clean[0]?.time) continue;
+  let previous = 0;
+  for (const [index, [day, point]] of dailyRows.entries()) {
+    if (index === 0) {
+      previous = point.equity;
+      continue;
+    }
     dailyReturns.push({
       day,
       returnPct: (point.equity / previous - 1) * 100,
