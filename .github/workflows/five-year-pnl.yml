@@ -1,0 +1,30 @@
+name: Five-year paper P&L report
+
+on:
+  workflow_dispatch:
+    inputs:
+      symbol:
+        description: Spot pair supported by the historical importer
+        required: true
+        default: XRPUSD
+  push:
+    branches: [paper-validation-framework]
+    paths:
+      - 'scripts/five-year-paper-pnl.ts'
+      - 'server/historical.ts'
+      - 'src/quant.ts'
+      - '.github/workflows/five-year-pnl.yml'
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - name: Run fixed-baseline five-year paper simulation
+        env:
+          REPORT_SYMBOL: ${{ github.event.inputs.symbol || 'XRPUSD' }}
+        run: npm run report:five-year
