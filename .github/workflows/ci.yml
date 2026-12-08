@@ -22,3 +22,5 @@ jobs:
         run: npm test
       - name: Build application
         run: npm run build
+      - name: Five-year fixed-baseline paper P&L (XRPUSD)
+        run: npm run report:five-year
